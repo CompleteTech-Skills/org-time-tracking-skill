@@ -3,7 +3,7 @@
 
 Uses a fictional organization and synthetic people only; writes under tests/out/ (git-ignored). Prints ALL OK on success.
 The workbook's formulas are not evaluated here (that needs Excel or LibreOffice); they are checked structurally, and the
-report renderer is exercised against a values-only stub with the same layout.
+report renderer reads the generated workbook with a synthetic cached total.
 """
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from openpyxl import Workbook, load_workbook
+from openpyxl import load_workbook
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "tests" / "out"
@@ -80,45 +80,6 @@ def check(condition: bool, message: str) -> None:
     print("ok:", message)
 
 
-def stub_workbook(path: Path) -> None:
-    """Values-only workbook with the layout build_report.py reads (no formulas, so cached values exist)."""
-    import datetime as dt
-
-    wb = Workbook()
-    s = wb.active
-    s.title = "Summary"
-    t = wb.create_sheet("Time Spent")
-    for r, (k, c, m) in enumerate(
-        [("Teams chat sessions", 3, 60), ("Emails written", 1, 15), ("Held meetings", 2, 80), ("Top-up", 2, 400),
-         ("Unconfirmed", 0, 0), ("Total", None, 555), ("Best", 4, 700), ("Best total", None, 900)], 2):
-        t.cell(row=r, column=1, value=k)
-        t.cell(row=r, column=2, value=c)
-        t.cell(row=r, column=4, value=m)
-    d = wb.create_sheet("Daily Time")
-    d.append(["Date", "Day", "teams", "email", "meet", "topup", "unc", "Total (min)", "Total (h)", "",
-              "helper: meeting min (logged)", "helper: qualifying (logged)", "Top-up (logged)",
-              "helper: meeting min (best)", "helper: qualifying (best)", "Top-up (best)"])
-    for date, teams, email, meet_l, top_l, meet_b, top_b in (
-        (dt.datetime(2026, 7, 1), 30, 15, 0, 240, 0, 240), (dt.datetime(2026, 7, 6), 0, 0, 0, 240, 0, 240), (dt.datetime(2026, 7, 8), 0, 0, 0, 0, 0, 240)):
-        d.append([date, "", teams, email, meet_l, top_l, 0, teams + email + meet_l + top_l, "", "", meet_l, 1 if top_l else 0, top_l,
-                  meet_b, 1, top_b])
-    sess = wb.create_sheet("Teams Sessions")
-    sess.append(["Date", "Chat", "Start", "End", "Messages", "My messages"])
-    sess.append([dt.datetime(2026, 7, 1), "Riley (1:1)", None, None, 3, 1])
-    comms = wb.create_sheet("Communications")
-    comms.append(["Date", "Time", "Channel", "Category", "From", "Subject", "Text", "My involvement"])
-    comms.append([dt.datetime(2026, 7, 1), None, "Email", "Staff", "Riley", "Notes", "", "Recipient"])
-    comms.append([dt.datetime(2026, 7, 1), None, "Teams", "Chat", "Riley (1:1)", "Pat", "hi", "Author"])
-    m_ = wb.create_sheet("Meetings")
-    m_.append(["Date", "Meeting", "Group", "Status", "Teams actual (min)", "Evidence"])
-    m_.append([dt.datetime(2026, 7, 1), "Weekly sync", "Northwind work", "Held (conversation that day)", None, "calendar"])
-    m_.append([dt.datetime(2026, 7, 8), "Weekly sync", "Northwind work", "Not held (no conversation that day)", None, "rule"])
-    k = wb.create_sheet("Tasks")
-    k.append(["#", "Task", "Status", "Raised", "Est. low (h)", "Est. high (h)", "Est. likely (h)"])
-    k.append([1, "Fix tickets", "Open", dt.datetime(2026, 7, 1), 2, 4, 3])
-    wb.save(path)
-
-
 def main() -> int:
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir(parents=True)
@@ -163,11 +124,13 @@ def main() -> int:
     except ImportError:
         print("skip: Pillow not installed, logo embedding not checked")
 
-    stub_workbook(OUT / "stub.xlsx")
-    (OUT / "report.json").write_text(json.dumps({**cthc, "output_xlsx": "./stub.xlsx"}), encoding="utf-8")
-    run(str(ROOT / "scripts/build_report.py"), "--config", "report.json", "--out", "report_brand.html")
-    (OUT / "report_n.json").write_text(json.dumps({**neutral, "output_xlsx": "./stub.xlsx"}), encoding="utf-8")
-    run(str(ROOT / "scripts/build_report.py"), "--config", "report_n.json", "--out", "report_neutral.html", "--theme", "dark")
+    # Exercise the real workbook layout with a synthetic value in place of the cached total.
+    report_workbook = "report-input.xlsx"
+    ts_n["D7"] = 555
+    wn.save(OUT / report_workbook)
+    run(str(ROOT / "scripts/build_report.py"), "--config", "brand.json", "--workbook", report_workbook, "--out", "report_brand.html")
+    run(str(ROOT / "scripts/build_report.py"), "--config", "neutral.json", "--workbook", report_workbook,
+        "--out", "report_neutral.html", "--theme", "dark")
     page, neutral_page = (OUT / "report_brand.html").read_text(encoding="utf-8"), (OUT / "report_neutral.html").read_text(encoding="utf-8")
     check("Content-Security-Policy" in page and not re.search(r"""(?:src|href)\s*=\s*["']https?://""", page), "report is self-contained with a CSP")
     script = re.search(r"<script>(.*?)</script>", page, re.S)
@@ -186,6 +149,7 @@ def main() -> int:
     check("--accent:#1E3A8A" in page and "data:image/png;base64," in page and "COMPLETETECH LLC" in page, "branded report: accent, inlined logo, eyebrow")
     check("COMPLETETECH" not in neutral_page and "data:image" not in neutral_page and 'data-theme="dark"' in neutral_page,
           "neutral report: no company identity; theme override applied")
+    check("9:15 h:mm." in page, "report shows the cached billed total from the generated workbook")
     check("prefers-color-scheme:dark" in page and "Held (conversation that day)" in page and "Not held" in page, "light/dark tokens and meeting data embedded")
 
     # client logo (org.logo): optional, local only, shown beside the brand mark, independent of the brand identity
@@ -201,9 +165,8 @@ def main() -> int:
         cfg = {**base_cfg, "org": {**base_cfg["org"], "logo": "client-logo.png"}, "output_xlsx": f"./{name}_client.xlsx"}
         (OUT / f"{name}_client.json").write_text(json.dumps(cfg), encoding="utf-8")
         run(str(ROOT / "scripts/make_workbook.py"), "--config", f"{name}_client.json")
-        stub_cfg = {**cfg, "output_xlsx": "./stub.xlsx"}
-        (OUT / f"{name}_client_report.json").write_text(json.dumps(stub_cfg), encoding="utf-8")
-        run(str(ROOT / "scripts/build_report.py"), "--config", f"{name}_client_report.json", "--out", f"{name}_client.html")
+        run(str(ROOT / "scripts/build_report.py"), "--config", f"{name}_client.json", "--workbook", report_workbook,
+            "--out", f"{name}_client.html")
         html_text = (OUT / f"{name}_client.html").read_text(encoding="utf-8")
         expected_images = 2 if name == "brand" else 1
         check(html_text.count("<img ") == expected_images and 'class="client"' in html_text, f"{name}: client logo shown in the report header ({expected_images} image(s))")
