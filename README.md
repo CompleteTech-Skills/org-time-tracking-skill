@@ -1,13 +1,31 @@
-**CompleteTech LLC Skills** · [Start here](ONBOARDING.md) · [Agent instructions](SKILL.md) · [Branding](BRANDING.md) · [Skill library](https://github.com/CompleteTech-LLC/agentic-services-orchestrator-skill/blob/main/references/skill-family.md) · [Contributing](CONTRIBUTING.md)
+<!-- showcase:banner:start -->
+<p align="center">
+  <img src="docs/images/banner.png" alt="org-time-tracking-skill by CompleteTech LLC" width="100%">
+</p>
+<!-- showcase:banner:end -->
+
+<!-- showcase:nav:start -->
+**CompleteTech LLC Skills** · [Start here](ONBOARDING.md) · [Agent instructions](SKILL.md) · [Skill library](https://github.com/CompleteTech-Skills/agentic-services-orchestrator-skill/blob/main/references/skill-family.md) · [Contributing](CONTRIBUTING.md)
+<!-- showcase:nav:end -->
+
+<div align="center">
 
 # Org Time Tracking Skill
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.png">
-    <img src="assets/logo.png" alt="CompleteTech LLC logo" width="260">
-  </picture>
-</p>
+<!-- showcase:badges:start -->
+![Language HTML](https://img.shields.io/badge/language-HTML-1E3A8A)
+![Agent skill](https://img.shields.io/badge/agent%20skill-Claude%20%7C%20Codex-005ADD)
+![License MIT](https://img.shields.io/badge/license-MIT-64748B)
+<!-- showcase:badges:end -->
+
+<!-- showcase:tagline:start -->
+<!-- showcase:tagline:generated sha256=8c8f366a67a280547663ef4ab98a05840b49c49f764bbdb14bc76ef873130373 -->
+**Track time with one organization from Outlook, Teams, and calendar evidence in a CompleteTech LLC report.**
+<!-- showcase:tagline:end -->
+
+</div>
+
+---
 
 A CompleteTech LLC skill for accounting for time spent with one organization. It turns the evidence in your Outlook mail, Teams chats and calendar into hours under your own billing rules (estimates for your decision, not authority to bill), shows them per day on a calendar with clickable event detail, and keeps a redacted evidence tree and a branded HTML report behind them.
 
@@ -104,3 +122,21 @@ Rendered from the synthetic Northwind fixture with the CompleteTech preset: [rep
 ## License
 
 Code, templates, and documentation are licensed under the MIT License. CompleteTech LLC names, logos, seals, and brand assets are reserved and are not licensed for reuse except to identify this project. See `LICENSE` and `BRAND_ASSETS.md`.
+
+<!-- showcase:credit:start -->
+<!-- generated-by: github-showcase-skill v=1.0.0 std=ct-std-v1 -->
+<p align="center"><sub>README styled with <a href="https://github.com/CompleteTech-Skills/github-showcase-skill">github-showcase-skill</a> by CompleteTech LLC · <a href="https://github.com/CompleteTech-Skills/github-showcase-skill#quick-start">Get the skill</a></sub></p>
+<!-- showcase:credit:end -->
+
+<!-- showcase:footer:start -->
+<p align="center">
+  <a href="https://www.complete.tech">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/CompleteTech-Skills/github-showcase-skill/main/assets/brand/logo-dark.png">
+      <img src="https://raw.githubusercontent.com/CompleteTech-Skills/github-showcase-skill/main/assets/brand/logo.png" alt="CompleteTech LLC" width="200">
+    </picture>
+  </a>
+  <br>
+  Built by <a href="https://www.complete.tech">CompleteTech LLC</a> · Innovation at Every Integration
+</p>
+<!-- showcase:footer:end -->

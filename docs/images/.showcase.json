@@ -1,0 +1,82 @@
+{
+ "outputs": {
+  "README.md": {
+   "bytes": 8566,
+   "fingerprint": "4428a684a6bd8eb54527bda94043e70013e1c43622c9810da83ac7d6324527ac",
+   "repository_id": 1402070326,
+   "sha256": "8ff5744da16f3366f7398d4b39da0f498ae3d2c3ceb3eb89ee245ce6e14b9a82",
+   "staged_description": {
+    "live_description_sha256": "13f81c98afbc460d104b4090e9f0f503d43c14a2e1a804c6142302649b51b016",
+    "sha256": "b3fba2d74990f632a3d66aefc2351c4b02c58b1b0c85d993d30f5be83867479b",
+    "text": "Track time with one organization from Outlook, Teams, and calendar evidence in a CompleteTech LLC report."
+   },
+   "tagline_sha256": "f4b3b8426c6ca9e1a9a2d4282bafb58765badd0cb1bfa8fa1b9095f1c813b78a"
+  },
+  "banner.png": {
+   "bytes": 68916,
+   "chips": [
+    {
+     "box": [
+      520,
+      240.1,
+      79.7,
+      38
+     ],
+     "kind": "key",
+     "source": "cli",
+     "text": "HTML"
+    },
+    {
+     "box": [
+      611.7,
+      240.1,
+      80.1,
+      38
+     ],
+     "kind": "attr",
+     "source": "cli",
+     "text": "Tests"
+    },
+    {
+     "box": [
+      703.8,
+      240.1,
+      147.3,
+      38
+     ],
+     "kind": "attr",
+     "source": "cli",
+     "text": "CI workflows"
+    }
+   ],
+   "fingerprint": "0445219c9bcb7dc4c83a8cbc95c201ed11aec8c3578f0bc7104db59dd26991f5",
+   "icon_source": "cli",
+   "px": [
+    1280,
+    360
+   ],
+   "repository_id": 1402070326,
+   "scale": 1,
+   "sha256": "2d79b4835afe932ac3d321a56aebd975253be0378e6090ab1eecfda17fed70d7",
+   "staged_description": {
+    "live_description_sha256": "13f81c98afbc460d104b4090e9f0f503d43c14a2e1a804c6142302649b51b016",
+    "sha256": "b3fba2d74990f632a3d66aefc2351c4b02c58b1b0c85d993d30f5be83867479b",
+    "text": "Track time with one organization from Outlook, Teams, and calendar evidence in a CompleteTech LLC report."
+   }
+  },
+  "card.svg": {
+   "bytes": 25350,
+   "fingerprint": "0445219c9bcb7dc4c83a8cbc95c201ed11aec8c3578f0bc7104db59dd26991f5",
+   "repository_id": 1402070326,
+   "sha256": "e4f6eeb696992a114f809fab35bc9482ff64aa77ac520e5a1ae8bde465d5c7ec",
+   "staged_description": {
+    "live_description_sha256": "13f81c98afbc460d104b4090e9f0f503d43c14a2e1a804c6142302649b51b016",
+    "sha256": "b3fba2d74990f632a3d66aefc2351c4b02c58b1b0c85d993d30f5be83867479b",
+    "text": "Track time with one organization from Outlook, Teams, and calendar evidence in a CompleteTech LLC report."
+   }
+  }
+ },
+ "schema": 1,
+ "skill_version": "1.0.0",
+ "standard": "ct-std-v1"
+}
