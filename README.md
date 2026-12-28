@@ -1,13 +1,31 @@
-**CompleteTech LLC Skills** · [Start here](ONBOARDING.md) · [Agent instructions](SKILL.md) · [Branding](BRANDING.md) · [Skill library](https://github.com/CompleteTech-Skills/agentic-services-orchestrator-skill/blob/main/references/skill-family.md) · [Contributing](CONTRIBUTING.md)
+<!-- showcase:banner:start -->
+<p align="center">
+  <img src="docs/images/banner.png" alt="org-time-tracking-skill by CompleteTech LLC" width="100%">
+</p>
+<!-- showcase:banner:end -->
+
+<!-- showcase:nav:start -->
+**CompleteTech LLC Skills** · [Start here](ONBOARDING.md) · [Agent instructions](SKILL.md) · [Skill library](https://github.com/CompleteTech-Skills/agentic-services-orchestrator-skill/blob/main/references/skill-family.md) · [Contributing](CONTRIBUTING.md)
+<!-- showcase:nav:end -->
+
+<div align="center">
 
 # Org Time Tracking Skill
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.png">
-    <img src="assets/logo.png" alt="CompleteTech LLC logo" width="260">
-  </picture>
-</p>
+<!-- showcase:badges:start -->
+![Language HTML](https://img.shields.io/badge/language-HTML-1E3A8A)
+![Agent skill](https://img.shields.io/badge/agent%20skill-Claude%20%7C%20Codex-005ADD)
+![License MIT](https://img.shields.io/badge/license-MIT-64748B)
+<!-- showcase:badges:end -->
+
+<!-- showcase:tagline:start -->
+<!-- showcase:tagline:generated sha256=79c8808d706ce1f94bfd9dfeda90b9d892c6e1bb0e847f573ff5f60d5350c5ba -->
+**Track time spent with one organization from Outlook, Teams and calendar evidence, with optional CompleteTech LLC branding.**
+<!-- showcase:tagline:end -->
+
+</div>
+
+---
 
 A CompleteTech LLC skill for accounting for time spent with one organization. It turns the evidence in your Outlook mail, Teams chats and calendar into hours under your own billing rules (estimates for your decision, not authority to bill), shows them per day on a calendar with clickable event detail, and keeps a redacted evidence tree and a branded HTML report behind them.
 
