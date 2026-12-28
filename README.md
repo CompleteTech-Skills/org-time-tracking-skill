@@ -103,6 +103,10 @@ Copy `templates/*.example.json` to `config.json`, `meetings.json` and `tasks.jso
 
 Rendered from the synthetic Northwind fixture with the CompleteTech preset: [report](assets/examples/example.html) (light and dark, follows the reader's system) and [workbook](assets/examples/example.xlsx). The fixture data is fictional. Regenerate with `python tests/make_examples.py` (Windows with desktop Excel).
 
+## Brand Notes
+
+Output is neutral by default. [BRANDING.md](BRANDING.md) explains how to turn on a brand identity, and the CompleteTech preset uses the local [`assets/logo.png`](assets/logo.png).
+
 ## Runtime Permissions
 
 | Area | Runtime behavior |
