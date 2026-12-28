@@ -1,0 +1,160 @@
+{
+ "config_sha256": "9372e1d3d308adcf6d38edd4a30699f9ff8e768ce924a3eee25d11e67a0385b2",
+ "evidence": {
+  "config_sha256": "9372e1d3d308adcf6d38edd4a30699f9ff8e768ce924a3eee25d11e67a0385b2",
+  "inputs": {
+   "description": "Track time spent with one organization from Outlook, Teams and calendar evidence, with optional CompleteTech LLC branding.",
+   "icon_sha256": "6a66e8ba7ac98d6e2fa3bb75578213dae79653cdae17bd373f62f67ca70d0693",
+   "language": "HTML",
+   "license": "MIT",
+   "override_sha256": "aa5531dd0b013f2e670c469d626905f45918224c003091b34c993faea1286550",
+   "owner": "CompleteTech-Skills",
+   "repo": "org-time-tracking-skill",
+   "topics": [
+    "agent-skills",
+    "agentic-ai",
+    "claude-skill",
+    "codex-skill",
+    "completetech",
+    "html",
+    "microsoft-teams",
+    "outlook",
+    "time-tracking"
+   ],
+   "type": "agent-skills",
+   "visibility": "public"
+  },
+  "missing": [],
+  "outputs": {
+   "README.md": {
+    "sha256": "d8307616eed6230de2d96260f3eef414bb17c24bdce08d2d7c4419061d899053"
+   },
+   "assets/examples/example.png": {
+    "sha256": "c1ee37601db04c67122a0fe49efe3775be698a93ef4855fb17540cc8b388e065"
+   },
+   "docs/images/banner.png": {
+    "sha256": "8934111968d0f6cc23fb1bd4040e4f10c756fac7e47ec9c4b5dcdb18a113384a"
+   },
+   "docs/images/card.svg": {
+    "sha256": "66a6a392e5e7fce78dee414e62a86d04ce6b3b7fe62403b8ce7a4f285b08272e"
+   }
+  },
+  "pending_jobs": false,
+  "scope": "recorded-outputs",
+  "version": 1
+ },
+ "fingerprint": "6aec4ea99e2d816e5b35f936e305f837d56a391c9d29c04b1a24d0c7f5a5e649",
+ "inputs": {
+  "description": "Track time spent with one organization from Outlook, Teams and calendar evidence, with optional CompleteTech LLC branding.",
+  "icon_sha256": "6a66e8ba7ac98d6e2fa3bb75578213dae79653cdae17bd373f62f67ca70d0693",
+  "language": "HTML",
+  "license": "MIT",
+  "override_sha256": "aa5531dd0b013f2e670c469d626905f45918224c003091b34c993faea1286550",
+  "owner": "CompleteTech-Skills",
+  "repo": "org-time-tracking-skill",
+  "topics": [
+   "agent-skills",
+   "agentic-ai",
+   "claude-skill",
+   "codex-skill",
+   "completetech",
+   "html",
+   "microsoft-teams",
+   "outlook",
+   "time-tracking"
+  ],
+  "type": "agent-skills",
+  "visibility": "public"
+ },
+ "outputs": {
+  "banner.png": {
+   "bytes": 149223,
+   "chips": [
+    {
+     "box": [
+      520,
+      239.4,
+      246.0,
+      38
+     ],
+     "kind": "key",
+     "source": "override",
+     "text": "Evidence for every hour"
+    },
+    {
+     "box": [
+      778.0,
+      239.4,
+      170.0,
+      38
+     ],
+     "kind": "attr",
+     "source": "topics",
+     "text": "Claude · Codex"
+    },
+    {
+     "box": [
+      960.0,
+      239.4,
+      79.7,
+      38
+     ],
+     "kind": "attr",
+     "source": "meta",
+     "text": "HTML"
+    },
+    {
+     "box": [
+      1051.8,
+      239.4,
+      63.6,
+      38
+     ],
+     "kind": "attr",
+     "source": "license",
+     "text": "MIT"
+    }
+   ],
+   "fingerprint": "6aec4ea99e2d816e5b35f936e305f837d56a391c9d29c04b1a24d0c7f5a5e649",
+   "icon_source": "repo",
+   "px": [
+    2560,
+    720
+   ],
+   "repository_id": 1402070326,
+   "scale": 2,
+   "sha256": "8934111968d0f6cc23fb1bd4040e4f10c756fac7e47ec9c4b5dcdb18a113384a"
+  },
+  "card.svg": {
+   "bytes": 30155,
+   "fingerprint": "6aec4ea99e2d816e5b35f936e305f837d56a391c9d29c04b1a24d0c7f5a5e649",
+   "repository_id": 1402070326,
+   "sha256": "66a6a392e5e7fce78dee414e62a86d04ce6b3b7fe62403b8ce7a4f285b08272e"
+  }
+ },
+ "provenance": {
+  "fingerprint": "6aec4ea99e2d816e5b35f936e305f837d56a391c9d29c04b1a24d0c7f5a5e649",
+  "first_run_at": "2026-12-28T22:56:53Z",
+  "last_changed_at": "2026-12-28T22:56:53Z",
+  "last_run_at": "2026-12-28T22:56:53Z",
+  "publisher": "CompleteTech LLC",
+  "run_count": 1,
+  "skill": "github-showcase-skill",
+  "skill_url": "https://github.com/CompleteTech-Skills/github-showcase-skill",
+  "skill_version": "1.0.0",
+  "standard": "ct-std-v1",
+  "surfaces": [
+   "README.md",
+   "assets/examples/example.png",
+   "docs/images/banner.png",
+   "docs/images/card.svg"
+  ],
+  "target": {
+   "id": "CompleteTech-Skills/org-time-tracking-skill",
+   "kind": "repo"
+  }
+ },
+ "schema": 1,
+ "skill_version": "1.0.0",
+ "standard": "ct-std-v1"
+}
