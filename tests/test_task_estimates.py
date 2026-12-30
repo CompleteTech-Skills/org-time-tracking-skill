@@ -299,11 +299,20 @@ class TestTaskEstimateSeparation(unittest.TestCase):
         self.assertEqual(summary_none[est_key][0], "=Tasks!I2")
         self.assertIn("estimates, not tracked time", str(summary_with[est_key][1]).lower())
 
-        # Empty-task build still writes valid SUM formulas spanning row 2.
+        # Empty-task totals and Summary links must not introduce circular formulas.
         ws_none_tasks = self.wb_none["Tasks"]
         self.assertEqual(ws_none_tasks.cell(row=2, column=2).value, "Total estimated effort (hours)")
         for col_idx, col_letter in ((7, "G"), (8, "H"), (9, "I")):
-            self.assertEqual(ws_none_tasks.cell(row=2, column=col_idx).value, f"=SUM({col_letter}2:{col_letter}2)")
+            self.assertEqual(ws_none_tasks.cell(row=2, column=col_idx).value, "=0")
+
+        summary_empty = {
+            row[0].value: row[1].value
+            for row in self.wb_none["Summary"].iter_rows(min_row=6)
+            if row[0].value is not None
+        }
+        self.assertEqual(summary_empty[est_key], "=Tasks!I2")
+        self.assertEqual(summary_empty["Tasks identified"], "=0")
+        self.assertEqual(summary_empty["  of which open or unknown status"], "=0")
 
 
 if __name__ == "__main__":
