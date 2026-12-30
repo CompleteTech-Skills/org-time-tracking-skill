@@ -381,7 +381,8 @@ for r, tk in enumerate(TASK_ROWS, 2):
 NT = len(TASK_ROWS) + 1
 wk.cell(row=NT + 1, column=2, value="Total estimated effort (hours)").font = bold
 for c, col in ((7, "G"), (8, "H"), (9, "I")):
-    x = wk.cell(row=NT + 1, column=c, value=f"=SUM({col}2:{col}{max(NT, 2)})")
+    total = f"=SUM({col}2:{col}{NT})" if TASK_ROWS else "=0"
+    x = wk.cell(row=NT + 1, column=c, value=total)
     x.font = bold
     x.number_format = "0.0"
 wk.cell(
@@ -913,8 +914,8 @@ items = [
     ("Teams sessions I took part in", "='Time Spent'!B2", "Teams Sessions tab; every message on Teams Messages"),
     ("Emails I wrote or drafted", "='Time Spent'!B3", "Communications tab"),
     ("Estimated task effort, likely (h)", f"=Tasks!I{NT + 1}", "Range on Tasks tab; estimates, not tracked time"),
-    ("Tasks identified", f"=COUNTA(Tasks!B2:B{max(NT, 2)})", "Tasks tab"),
-    ("  of which open or unknown status", f'=COUNTIFS(Tasks!F2:F{max(NT, 2)},"Open*")+COUNTIFS(Tasks!F2:F{max(NT, 2)},"Unknown*")', ""),
+    ("Tasks identified", f"=COUNTA(Tasks!B2:B{NT})" if TASK_ROWS else "=0", "Tasks tab"),
+    ("  of which open or unknown status", f'=COUNTIFS(Tasks!F2:F{NT},"Open*")+COUNTIFS(Tasks!F2:F{NT},"Unknown*")' if TASK_ROWS else "=0", ""),
     ("Evidence: email from the organization (staff)", f'=COUNTIFS(Communications!C2:C{NC},"Email",Communications!D2:D{NC},"Staff")', "Communications tab"),
     (
         "Evidence: related email (not from the domain)",
