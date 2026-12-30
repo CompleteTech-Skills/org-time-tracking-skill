@@ -1,6 +1,7 @@
 // Teams web: identify candidate chats, then scan only the operator-confirmed open chat.
 // First inspect `window.__meetCandidates()` (labels only). Open a chosen chat yourself,
-// set CONFIRMED_CHAT to its exact visible row label, then run `window.__scanMeet()`.
+// set CONFIRMED_CHAT to its exact visible row label, then run `window.__scanMeet()` in the
+// background and poll a completion flag for its result (see references/browser-collection.md).
 var MEET_P = Object.assign({
   START: '',        // REQUIRED: inclusive start date, YYYY-MM-DD; scrolling stops once separators older than this appear
   SCROLL_PAUSE_MS: 900, MAX_SCROLL_STEPS: 120, STABLE_STEPS: 3,

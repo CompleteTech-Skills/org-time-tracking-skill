@@ -9,6 +9,15 @@ const vm = require('node:vm');
 const root = path.join(__dirname, '..');
 const collectSource = fs.readFileSync(path.join(root, 'scripts/teams_collect.js'), 'utf8');
 const meetingsSource = fs.readFileSync(path.join(root, 'scripts/teams_meetings.js'), 'utf8');
+const browserReference = fs.readFileSync(path.join(root, 'references/browser-collection.md'), 'utf8');
+
+test('operator instructions keep long Teams scans in the background and expose completion', () => {
+  assert.match(browserReference, /window\.collectSelectedTeamsChats\(\)` \*\*without `await`\*\*/);
+  assert.match(browserReference, /Poll `window\.__chdone` until it is `true`/);
+  assert.match(browserReference, /window\.__scanMeet\(\)\.then\(/);
+  assert.match(browserReference, /Poll `window\.__meetDone`/);
+  assert.match(meetingsSource, /window\.__scanMeet\(\)` in the\s+\/\/ background and poll a completion flag/);
+});
 
 function harness(source, { rows = [], makeViewport = () => null, params = {} } = {}) {
   const reads = { clicks: [], paneQueries: 0, cardReads: 0, messageReads: 0 };
