@@ -381,7 +381,7 @@ for r, tk in enumerate(TASK_ROWS, 2):
 NT = len(TASK_ROWS) + 1
 wk.cell(row=NT + 1, column=2, value="Total estimated effort (hours)").font = bold
 for c, col in ((7, "G"), (8, "H"), (9, "I")):
-    total = f"=SUM({col}2:{NT})" if TASK_ROWS else "=0"
+    total = f"=SUM({col}2:{col}{NT})" if TASK_ROWS else "=0"
     x = wk.cell(row=NT + 1, column=c, value=total)
     x.font = bold
     x.number_format = "0.0"
