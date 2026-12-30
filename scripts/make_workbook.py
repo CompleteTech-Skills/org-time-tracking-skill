@@ -207,6 +207,8 @@ for sr in MEET_SERIES:
     grp = G_WORK if sr.get("group", "work") == "work" else G_UNC
     for ds in sr["dates"]:
         md = D(ds)
+        if not START <= md <= END:
+            continue
         status = sr.get("status")
         ev = sr.get("evidence", "Outlook calendar (recurring)")
         actual = sr.get("actual_min")
