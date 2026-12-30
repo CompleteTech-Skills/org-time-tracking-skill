@@ -11,6 +11,15 @@ const collectSource = fs.readFileSync(path.join(root, 'scripts/teams_collect.js'
 const meetingsSource = fs.readFileSync(path.join(root, 'scripts/teams_meetings.js'), 'utf8');
 const browserReference = fs.readFileSync(path.join(root, 'references/browser-collection.md'), 'utf8');
 
+test('chat collector header explains the selection-first background workflow', () => {
+  const header = collectSource.split('\n').slice(0, 4).join('\n');
+  assert.match(header, /window\.__CH_CANDIDATES/);
+  assert.match(header, /window\.__TEAMS_SELECTED/);
+  assert.match(header, /window\.collectSelectedTeamsChats\(\)\.then\(/);
+  assert.match(header, /Poll window\.__chdone until true/);
+  assert.match(header, /inspect window\.__CH or window\.__cherror/);
+});
+
 test('operator instructions keep long Teams scans in the background and expose completion', () => {
   assert.match(browserReference, /window\.collectSelectedTeamsChats\(\)\.then\(/);
   assert.match(browserReference, /inspect `window\.__CH` or `window\.__cherror`/);

@@ -1,6 +1,7 @@
-// Paste into the page's JS tool on teams.cloud.microsoft after the app has finished loading (~20 s).
-// Click "See more" in the chat list first. Edit TEAMS_P (or set window.__PARAMS first). Then run, poll window.__chdone,
-// inspect window.__CH. Nothing here is org- or date-specific.
+// After the app has finished loading (~20 s), click "See more" if needed, set TEAMS_P (or window.__PARAMS), and paste this script.
+// Review window.__CH_CANDIDATES, set window.__TEAMS_SELECTED to the chosen IDs, then start collection in the background:
+//   window.collectSelectedTeamsChats().then(result => { window.__CH = result; }, error => { window.__cherror = String(error); });
+// Poll window.__chdone until true, then inspect window.__CH or window.__cherror. Nothing here is org- or date-specific.
 var TEAMS_P = Object.assign({
   START: '',              // REQUIRED: inclusive start date, YYYY-MM-DD, interpreted as local midnight in the browser's zone
   SCROLL_PAUSE_MS: 900, MAX_SCROLL_STEPS: 300, STABLE_STEPS: 3,
