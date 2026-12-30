@@ -270,11 +270,15 @@ class WorkbookBillingFormulaTests(unittest.TestCase):
             self.assertEqual(ts["D3"].value, "=B3*$I$5")
             self.assertEqual(ts["D4"].value, f"=SUM(Meetings!K2:K{nm})")
             self.assertEqual(ts["D5"].value, f"=SUM('Daily Time'!M2:M{nd})")
+            self.assertEqual(ts["B5"].value, f'=COUNTIFS(\'Daily Time\'!M2:M{nd},">0")')
             self.assertIn('IF($I$1="Yes"', ts["D6"].value)
             self.assertIn(f"SUMIFS(Meetings!G2:G{nm}", ts["D6"].value)
             self.assertEqual(ts["D7"].value, "=SUM(D2:D6)")
             self.assertEqual(ts["D8"].value, f"=SUM(Meetings!L2:L{nm})+SUM('Daily Time'!P2:P{nd})")
             self.assertEqual(ts["D9"].value, "=D2+D3+D8+D6")
+            summary = wb["Summary"]
+            meeting_tile = next(r for r in range(1, summary.max_row + 1) if summary.cell(r, 1).value == "Days with an actual meeting (day minimum applies)")
+            self.assertEqual(summary.cell(meeting_tile, 2).value, f'=COUNTIFS(\'Daily Time\'!L2:L{nd},">0")')
 
             # Daily Time dependencies: basis switch, unconfirmed toggle, separate logged & best-case top-ups
             for r in day_rows.values():

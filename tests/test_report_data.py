@@ -104,8 +104,8 @@ class ReportDataTests(unittest.TestCase):
         self.assertEqual([row.get("daysB") for row in day_rows], [1, 1, 0])
         self.assertEqual(sum(row["daysL"] > 0 for row in day_rows), 2)
         self.assertEqual(sum(row["daysB"] > 0 for row in day_rows), 2)
-        self.assertIn('var topDays = sel.filter(function (x) { return x.daysL > 0; }).length, bestDays = sel.filter(function (x) { return x.daysB > 0; }).length;', build_report.SCRIPT)
-        self.assertIn('[topDays, "Days with an actual meeting (day minimum applies)"]', build_report.SCRIPT)
+        self.assertIn('var meetingDays = sel.filter(function (x) { return x.daysL > 0; }).length, topDays = sel.filter(function (x) { return x.topL > 0; }).length, bestDays = sel.filter(function (x) { return x.daysB > 0; }).length;', build_report.SCRIPT)
+        self.assertIn('[meetingDays, "Days with an actual meeting (day minimum applies)"]', build_report.SCRIPT)
         self.assertIn('row(D.labels.topup, topDays, topL)', build_report.SCRIPT)
 
     def test_missing_optional_communications_tab_is_allowed(self):

@@ -155,12 +155,12 @@ SCRIPT = r"""
     var teams = sum(sel, "teams"), email = sum(sel, "email"), meetL = sum(sel, "meetL"), topL = sum(sel, "topL"), unc = sum(sel, "unc");
     var meetB = sum(sel, "meetB"), topB = sum(sel, "topB");
     var logged = teams + email + meetL + topL + unc, best = teams + email + meetB + topB + unc;
-    var topDays = sel.filter(function (x) { return x.daysL > 0; }).length, bestDays = sel.filter(function (x) { return x.daysB > 0; }).length;
+    var meetingDays = sel.filter(function (x) { return x.daysL > 0; }).length, topDays = sel.filter(function (x) { return x.topL > 0; }).length, bestDays = sel.filter(function (x) { return x.daysB > 0; }).length;
     var effort = 0; tasks.forEach(function (k) { effort += k.likely || 0; });
     $("range").textContent = f + " to " + t + " · " + sel.length + " days";
     var tiles = [
       [one(logged / 60), "My billed time (h), logged basis"], [one(best / 60), "same, best case (ignores the held rule) (h)"],
-      [topDays, "Days with an actual meeting (day minimum applies)"], [sum(sel, "sessions"), "Teams sessions I took part in"],
+      [meetingDays, "Days with an actual meeting (day minimum applies)"], [sum(sel, "sessions"), "Teams sessions I took part in"],
       [sum(sel, "emails"), "Emails I wrote or drafted"], [one(effort), "Estimated task effort, likely (h)"],
       [tasks.length, "Tasks identified"], [sum(sel, "staff"), "Evidence: email from the organization (staff)"],
       [sum(sel, "related"), "Evidence: related email (not from the domain)"], [sum(sel, "tmsg"), "Evidence: Teams messages"]
