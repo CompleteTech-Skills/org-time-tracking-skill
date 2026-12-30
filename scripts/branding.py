@@ -77,18 +77,19 @@ def rgb(hex_colour: str) -> tuple[int, int, int]:
 
 
 def luminance(hex_colour: str) -> float:
-    def lin(c: int) -> float:
-        c = c / 255
-        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
-    r, g, b = rgb(hex_colour)
-    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+    def linearize_srgb(channel: int) -> float:
+        normalized = channel / 255
+        # Undo the sRGB transfer curve: a linear segment below 0.03928, power 2.4 above it.
+        return normalized / 12.92 if normalized <= 0.03928 else ((normalized + 0.055) / 1.055) ** 2.4
+
+    red, green, blue = rgb(hex_colour)
+    # Rec. 709 luminance weights reflect each channel's contribution to perceived brightness.
+    return 0.2126 * linearize_srgb(red) + 0.7152 * linearize_srgb(green) + 0.0722 * linearize_srgb(blue)
 
 
 def on_colour(background: str, light: str = "#FFFFFF", dark: str = "#0F172A") -> str:
     """Readable text colour on a background (WCAG-style contrast choice)."""
-    lb = luminance(background)
-    contrast = lambda other: (max(lb, luminance(other)) + 0.05) / (min(lb, luminance(other)) + 0.05)  # noqa: E731
-    return light if contrast(light) >= contrast(dark) else dark
+    return light if contrast(background, light) >= contrast(background, dark) else dark
 
 
 def mix(colour: str, other: str, amount: float) -> str:
@@ -103,19 +104,24 @@ def heat_scale(accent: str) -> tuple[str, str, str]:
 
 
 def contrast(a: str, b: str) -> float:
-    la, lb = luminance(a), luminance(b)
-    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+    first_luminance, second_luminance = luminance(a), luminance(b)
+    lighter = max(first_luminance, second_luminance)
+    darker = min(first_luminance, second_luminance)
+    # WCAG contrast adds the 0.05 viewing-flare offset before dividing lighter by darker.
+    return (lighter + 0.05) / (darker + 0.05)
 
 
 def readable_on(colour: str, background: str, ratio: float = 4.5) -> str:
     """Nudge `colour` toward white (on a dark background) or black (on a light one) until it reads on `background`."""
-    toward = "#FFFFFF" if luminance(background) < 0.5 else "#000000"
-    out = colour
-    for step in range(0, 21):
-        out = mix(colour, toward, step / 20)
-        if contrast(out, background) >= ratio:
-            return out
-    return out
+    target_colour = "#FFFFFF" if luminance(background) < 0.5 else "#000000"
+    adjusted_colour = colour
+    for interpolation_step in range(0, 21):
+        # Test the original plus 20 evenly spaced blends, preserving mix's channel rounding.
+        interpolation_amount = interpolation_step / 20
+        adjusted_colour = mix(colour, target_colour, interpolation_amount)
+        if contrast(adjusted_colour, background) >= ratio:
+            return adjusted_colour
+    return adjusted_colour
 
 
 LOGO_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"}
