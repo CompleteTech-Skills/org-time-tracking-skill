@@ -155,7 +155,7 @@ SCRIPT = r"""
     var teams = sum(sel, "teams"), email = sum(sel, "email"), meetL = sum(sel, "meetL"), topL = sum(sel, "topL"), unc = sum(sel, "unc");
     var meetB = sum(sel, "meetB"), topB = sum(sel, "topB");
     var logged = teams + email + meetL + topL + unc, best = teams + email + meetB + topB + unc;
-    var topDays = sum(sel, "daysL"), bestDays = sum(sel, "daysB");
+    var topDays = sel.filter(function (x) { return x.daysL > 0; }).length, bestDays = sel.filter(function (x) { return x.daysB > 0; }).length;
     var effort = 0; tasks.forEach(function (k) { effort += k.likely || 0; });
     $("range").textContent = f + " to " + t + " · " + sel.length + " days";
     var tiles = [

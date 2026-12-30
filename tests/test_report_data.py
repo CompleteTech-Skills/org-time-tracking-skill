@@ -102,9 +102,9 @@ class ReportDataTests(unittest.TestCase):
         # Qualification counts include meeting days that need no top-up.
         self.assertEqual([row.get("daysL") for row in day_rows], [2, 1, 0])
         self.assertEqual([row.get("daysB") for row in day_rows], [1, 1, 0])
-        self.assertEqual(sum(row["daysL"] for row in day_rows), 3)
-        self.assertEqual(sum(row["daysB"] for row in day_rows), 2)
-        self.assertIn('var topDays = sum(sel, "daysL"), bestDays = sum(sel, "daysB");', build_report.SCRIPT)
+        self.assertEqual(sum(row["daysL"] > 0 for row in day_rows), 2)
+        self.assertEqual(sum(row["daysB"] > 0 for row in day_rows), 2)
+        self.assertIn('var topDays = sel.filter(function (x) { return x.daysL > 0; }).length, bestDays = sel.filter(function (x) { return x.daysB > 0; }).length;', build_report.SCRIPT)
         self.assertIn('[topDays, "Days with an actual meeting (day minimum applies)"]', build_report.SCRIPT)
         self.assertIn('row(D.labels.topup, topDays, topL)', build_report.SCRIPT)
 
