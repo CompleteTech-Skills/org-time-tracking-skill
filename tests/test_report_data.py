@@ -78,6 +78,20 @@ class ReportDataTests(unittest.TestCase):
         self.assertEqual(len(data["meetings"]), 3)
         self.assertEqual(data["tasks"][0]["task"], "Follow up")
 
+    def test_saved_workbook_dates_are_collected_without_time(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "dates.xlsx"
+            workbook().save(path)
+            from openpyxl import load_workbook
+
+            loaded = load_workbook(path, data_only=True)
+            self.assertIsInstance(loaded["Daily Time"]["A2"].value, dt.datetime)
+            data = build_report.collect(loaded, {})
+
+        self.assertEqual(data["days"][0]["d"], "2025-02-03")
+        self.assertEqual(data["meetings"][0]["d"], "2025-02-03")
+        self.assertEqual(data["tasks"][0]["raised"], "2025-02-03")
+
     def test_value_only_daily_qualification_counts_drive_meeting_days(self):
         data = build_report.collect(workbook(), {})
         day_rows = data["days"]

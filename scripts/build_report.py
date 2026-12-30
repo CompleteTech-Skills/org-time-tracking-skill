@@ -65,7 +65,9 @@ def table(ws) -> list[dict]:
 
 
 def day(value) -> str:
-    return value.isoformat() if isinstance(value, (dt.datetime, dt.date)) else str(value)[:10]
+    if isinstance(value, dt.datetime):
+        return value.date().isoformat()
+    return value.isoformat() if isinstance(value, dt.date) else str(value)[:10]
 
 
 def css(brand: dict, accent_on: str) -> str:
