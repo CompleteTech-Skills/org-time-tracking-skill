@@ -92,22 +92,20 @@ class ReportDataTests(unittest.TestCase):
         self.assertEqual(data["meetings"][0]["d"], "2025-02-03")
         self.assertEqual(data["tasks"][0]["raised"], "2025-02-03")
 
-    def test_report_script_counts_only_topup_days(self):
+    def test_report_script_counts_qualifying_meeting_days_including_zero_topup(self):
         data = build_report.collect(workbook(), {})
         day_rows = data["days"]
         self.assertEqual([row["meetL"] for row in day_rows], [20, 0, 0])
         self.assertEqual([row["topL"] for row in day_rows], [40, 0, 0])
         self.assertEqual([row["meetB"] for row in day_rows], [25, 0, 0])
         self.assertEqual([row["topB"] for row in day_rows], [35, 0, 0])
-        # The report's tile and Top-up row follow the workbook's top-up-day
-        # definition, so qualifying meetings with no top-up are not counted.
+        # Qualification counts include meeting days that need no top-up.
         self.assertEqual([row.get("daysL") for row in day_rows], [2, 1, 0])
         self.assertEqual([row.get("daysB") for row in day_rows], [1, 1, 0])
-        self.assertEqual(sum(row["topL"] > 0 for row in day_rows), 1)
-        self.assertEqual(sum(row["topB"] > 0 for row in day_rows), 1)
-        self.assertIn('return x.topL > 0;', build_report.SCRIPT)
-        self.assertIn('return x.topB > 0;', build_report.SCRIPT)
-        self.assertIn('[topDays, "Days with a meeting day top-up"]', build_report.SCRIPT)
+        self.assertEqual(sum(row["daysL"] for row in day_rows), 3)
+        self.assertEqual(sum(row["daysB"] for row in day_rows), 2)
+        self.assertIn('var topDays = sum(sel, "daysL"), bestDays = sum(sel, "daysB");', build_report.SCRIPT)
+        self.assertIn('[topDays, "Days with an actual meeting (day minimum applies)"]', build_report.SCRIPT)
         self.assertIn('row(D.labels.topup, topDays, topL)', build_report.SCRIPT)
 
     def test_missing_optional_communications_tab_is_allowed(self):
