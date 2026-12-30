@@ -8,9 +8,13 @@ Windows. Elsewhere, recalculate the workbook yourself (LibreOffice) and re-run b
 from __future__ import annotations
 
 import json
+import os
+import re
 import shutil
 import subprocess
 import sys
+import tempfile
+import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -18,6 +22,40 @@ import make_fixtures as fx  # noqa: E402
 
 ROOT = fx.ROOT
 OUT = fx.OUT
+
+
+_PATH_ATTRIBUTE_PATTERN = re.compile(
+    rb"\s+[A-Za-z_][\w.-]*(?::[A-Za-z_][\w.-]*)?=(['\"])[^'\"]*(?:[A-Za-z]:[\\/]|/(?:Users|home)/)[^'\"]*\1"
+)
+_SOURCE_PATH_PATTERN = re.compile(
+    rb"[A-Za-z]:[\\/](?:[^<>&\"\r\n]*?)(?=</|[<>&\"\r\n])"
+)
+_LAST_MODIFIED_BY_PATTERN = re.compile(
+    rb"<(?:[A-Za-z_][\w.-]*:)?lastModifiedBy(?:\s[^>]*)?>.*?</(?:[A-Za-z_][\w.-]*:)?lastModifiedBy>",
+    re.DOTALL,
+)
+
+
+def sanitize_example_workbook(path: Path) -> None:
+    """Remove the saved local path and editor identity from an example workbook."""
+    path = Path(path)
+    fd, temporary_name = tempfile.mkstemp(dir=path.parent, suffix=".xlsx")
+    os.close(fd)
+    temporary = Path(temporary_name)
+    try:
+        with zipfile.ZipFile(path, "r") as source, zipfile.ZipFile(temporary, "w") as cleaned:
+            for member in source.infolist():
+                contents = source.read(member.filename)
+                if member.filename == "xl/workbook.xml":
+                    contents = _PATH_ATTRIBUTE_PATTERN.sub(b"", contents)
+                elif member.filename == "xl/sharedStrings.xml":
+                    contents = _SOURCE_PATH_PATTERN.sub(b"synthetic-source.xlsx", contents)
+                elif member.filename == "docProps/core.xml":
+                    contents = _LAST_MODIFIED_BY_PATTERN.sub(b"", contents)
+                cleaned.writestr(member, contents)
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def make_fictional_client_logo(path: Path) -> None:
@@ -66,6 +104,7 @@ def main() -> int:
     fx.run(str(ROOT / "scripts/build_report.py"), "--config", "example.json", "--out", "example.html")
     target = ROOT / "assets" / "examples"
     target.mkdir(parents=True, exist_ok=True)
+    sanitize_example_workbook(OUT / "example.xlsx")
     shutil.copy(OUT / "example.xlsx", target / "example.xlsx")
     shutil.copy(OUT / "example.html", target / "example.html")
     print("wrote assets/examples/example.xlsx and example.html")
