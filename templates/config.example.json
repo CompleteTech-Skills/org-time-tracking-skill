@@ -9,7 +9,7 @@
     "draft_prefix": "[Draft]",
     "calendar_subject_prefixes": ["Meeting"]
   },
-  "alerts": { "sender_label": "noreply@acme.com" },
+  "alerts": { "sender_label": "noreply@example.com" },
   "billing": {
     "min_lapse_min": 15,
     "increment_min": 15,
