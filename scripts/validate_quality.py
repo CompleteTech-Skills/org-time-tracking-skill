@@ -31,13 +31,40 @@ TEXT_SUFFIXES = {
     ".md", ".mmd", ".ps1", ".py", ".sh", ".svg", ".toml", ".txt", ".yaml", ".yml",
 }
 SPECIAL_TEXT_FILES = {"LICENSE", "README", "SKILL.md", "QUALITY.md", "CLAW_HUB_PUBLISHING.md", ".clawhubignore"}
+# Protective exclusions only: keep local environment, secret, and companion files out of
+# installed-package bundle candidates. Listing these filenames never reads or accesses them.
 DEFAULT_CLAWHUBIGNORE_PATTERNS = [
     "*.png", "*.jpg", "*.jpeg", "*.gif", "*.ico", "*.pdf", "*.docx", "*.ipynb", "*.ttf", "*.otf", "*.woff", "*.woff2",
     "preview/", "output/", "scans/", "compiled/", "reports/", "exports/", "trees/", "tests/fixtures/", "tests/out/", "*.xlsx",
     "__pycache__/", "*.py[cod]", "*$py.class", ".mypy_cache/", ".pytest_cache/", ".ruff_cache/",
-    ".venv/", "venv/", "env/", "ENV/", ".env", ".env.*", "secrets.json", "*_secret.ini", "*_local.ini", "*.tmp",
+    ".venv/", "venv/", "env/", "ENV/",
+    ".env", ".env.*", "secrets.json", "*_secret.ini", "*_local.ini", "*.tmp",
+    "scripts/validate_quality.py",
     ".DS_Store", "Thumbs.db", "desktop.ini",
+    "assets/examples/",
+    "logos/", "client-logo.*", "*-client-logo.*",
 ]
+# Protective exclusions required in every checkout .clawhubignore; validated without reading
+# any matching files.
+REQUIRED_IGNORE_PATTERNS = (
+    "*.png", "*.pdf", "*.docx", "*.xlsx", "*.ttf",
+    "preview/", "output/",
+    ".env", ".env.*", "secrets.json", "*_secret.ini", "*_local.ini",
+    "*.tmp",
+    "scans/", "compiled/", "reports/",
+    "assets/examples/",
+    "logos/", "client-logo.*", "*-client-logo.*",
+    "scripts/validate_quality.py",
+)
+# Representative synthetic paths (never opened) checked to catch negation rules that re-admit
+# mandatory sensitive-file exclusions.
+MANDATORY_SENSITIVE_PATHS = (
+    ".env", "nested/.env",
+    ".env.local", "nested/.env.local",
+    "secrets.json", "nested/secrets.json",
+    "app_secret.ini", "nested/app_secret.ini",
+    "app_local.ini", "nested/app_local.ini",
+)
 
 
 def iter_files(*suffixes: str) -> list[Path]:
@@ -157,6 +184,7 @@ def ignore_patterns() -> list[str]:
 
 def ignored(rel: str, patterns: list[str]) -> bool:
     rel = rel.replace("\\", "/")
+    result = False
     for pattern in patterns:
         negated = pattern.startswith("!")
         candidate = pattern[1:] if negated else pattern
@@ -167,8 +195,8 @@ def ignored(rel: str, patterns: list[str]) -> bool:
         else:
             matched = fnmatch.fnmatch(Path(rel).name, candidate)
         if matched:
-            return not negated
-    return False
+            result = not negated
+    return result
 
 
 def publish_candidate_files(patterns: list[str]) -> list[Path]:
@@ -238,9 +266,12 @@ def validate_clawhub_bundle() -> None:
         assert_dependency(openclaw, "pyyaml")
 
     patterns = ignore_patterns()
-    for required_pattern in ["*.png", "*.pdf", "*.docx", "*.xlsx", "*.ttf", "preview/", "output/", ".env", "*.tmp", "scans/", "compiled/", "reports/"]:
+    for required_pattern in REQUIRED_IGNORE_PATTERNS:
         if required_pattern not in patterns:
             raise RuntimeError(f".clawhubignore missing required pattern: {required_pattern}")
+    for sample_rel in MANDATORY_SENSITIVE_PATHS:
+        if not ignored(sample_rel, patterns):
+            raise RuntimeError(f".clawhubignore fails to exclude sensitive path: {sample_rel}")
     candidate_files = publish_candidate_files(patterns)
     for path in candidate_files:
         rel = path.relative_to(ROOT).as_posix()
