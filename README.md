@@ -40,7 +40,7 @@ Part of the CompleteTech LLC skill library. It reads the operator's own signed-i
 - Homepage: https://github.com/CompleteTech-Skills/org-time-tracking-skill
 - README: https://github.com/CompleteTech-Skills/org-time-tracking-skill#readme
 - Runtime binaries: `python3`
-- Python packages: `openpyxl==3.1.5`, `pyyaml==6.0.3` (optional logo embedding: `pillow==12.2.0`)
+- Python packages: `openpyxl==3.1.5`, `pyyaml==6.0.3` (optional logo embedding: `pillow==13.0.0`)
 - Windows only, optional: desktop Excel for `scripts/recalc_excel.ps1`
 - License: repository code, templates, and documentation use MIT; brand assets are reserved, see `BRAND_ASSETS.md`.
 
