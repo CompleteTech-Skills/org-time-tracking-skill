@@ -1,9 +1,14 @@
 ---
 name: org-time-tracking
 description: >-
-  Track and account for the time spent with one organization from the evidence in Outlook-on-the-web mail, Teams-on-the-web chats and the calendar: an Excel time-tracking workbook (time spent under operator-set billing rules such as a minimum per lapse, a billing increment and a meeting-day minimum; a daily calendar and clickable event detail; tasks with effort estimates; meetings counted as held only when there was Teams conversation that day), backed by a redacted month/day evidence tree and a self-contained branded light/dark HTML report. Every organization, person, date, billing rule and brand value is a parameter; identity is neutral unless the operator chooses an approved one (the CompleteTech preset or their own). Disclosure: this skill reads the operator's own signed-in mailbox, chats and calendar through a browser session, writes redacted files and a workbook to a folder the operator chooses, and transmits nothing. Use when asked to track, tally, justify or bill time spent with a company ("how much time did I spend with acme.com since July", "put my time on a spreadsheet and a calendar", "apply my billing minimums", "show hours per day"), or to gather the supporting mail, Teams and meeting evidence.
+  Tracks organization time from the operator's Microsoft 365 evidence into a redacted workbook and report; does not issue invoices.
 version: 1.0.0
 metadata:
+  author: CompleteTech Skills Team
+  tags:
+    - time tracking
+    - Microsoft 365
+    - reporting
   openclaw:
     skillKey: org-time-tracking
     homepage: https://github.com/CompleteTech-Skills/org-time-tracking-skill
@@ -18,6 +23,10 @@ metadata:
 ---
 
 # Org Time Tracking Skill
+
+The repository name `org-time-tracking-skill` identifies this distributable project; the skill and activation key remain `org-time-tracking`.
+
+Hosts may load this skill only after the operator consents. In Codex, `allow_implicit_invocation` is false: use it only when the operator explicitly invokes or asks for this skill. Codex's explicit invocation rule is host-specific; every other host still requires operator consent before loading or running it. Consent to use the skill does not settle any of the operator decisions below.
 
 ## Purpose
 
@@ -68,15 +77,70 @@ Relay this table to the operator, in chat, before the first collection, and agai
 | `billing.meeting_day_min` | minimum billed for a day with an actual meeting (0 = none) | ask (template 240) |
 | `billing.meeting_basis`, `billing.include_unconfirmed` | `Logged` or `Best case`; `Yes`/`No` for unconfirmed items | Logged / No |
 | `meetings.held_rule` | `teams_conversation_same_day` (no Teams conversation that day = no meeting) or `none` | ask |
-| `meetings.work_group_label`, `unconfirmed_group_label`, `labels.*` | group and status names | template |
+| `meetings.work_group_label`, `meetings.unconfirmed_group_label`, `meetings.labels` | group and status names | template |
 | `meetings_file`, `tasks_file` | JSON lists of meeting series and task estimates | templates |
-| `branding.preset`, `branding.*` | identity: `neutral`, `completetech`, or explicit name, eyebrow, tagline, contact, logo (local file), accent, footer, font, light/dark tokens | `neutral` |
-| `style.*` | font, input color, calendar color scale (minutes), minute unit, report theme `auto`/`light`/`dark` | template |
-| `PARAMS` in each `*.js` | start date (required), scroll step/pause, waits, text limits, row-skip regex, months back | edit the block or set `window.__PARAMS` |
+| `branding.preset`, `branding` fields | identity: `neutral`, `completetech`, or explicit name, eyebrow, tagline, contact, logo (local file), accent, footer, font, light/dark tokens | `neutral` |
+| `style` fields | font, input color, calendar color scale (minutes), minute unit, report theme `auto`/`light`/`dark` | template |
+| `PARAMS` in each browser collector | start date (required), scroll step/pause, waits, text limits, row-skip regex, months back | edit the collector block or set `window.__PARAMS` |
 | `build_tree.py` flags | `--start --tz --patterns --placeholder --categories` | see the script header |
 | `recalc_excel.ps1` args | `-Path`, `-Cells "Sheet!A1|Sheet!B2:B9"`, `-NoSave` | pass them |
 
-When reviewing or extending this skill, grep the scripts for literals (names, dates, minute counts, colors) and move any you find into the config.
+The checked-in JSON files under `templates/` are linked starting points, not generated run inputs. Copy and edit them into a separate run folder as `config.json`, `meetings.json` and `tasks.json`; the generators write the tree, workbook and report to paths in that config. The repository checkout contains generator code and example assets; those optional assets are not installed or copied into the output bundle unless a config explicitly references them. In particular, `assets/logo.png` is used only for the authorized CompleteTech preset, and a client logo must be supplied as a local file.
+
+## Scripts and prerequisites
+
+Use these checked-in entry points from the repository root. Python generators are command-line programs. The browser collectors are snippets to paste into the signed-in Microsoft 365 page's developer console; they are not command-line tools. Their output is text for the page-text transfer, not a URL or network upload.
+
+| Script | Checkout link | Prerequisites and use | Limitations |
+|---|---|---|---|
+| `build_tree.py` | [scripts/build_tree.py](scripts/build_tree.py) | Python 3.12; redacted line input; writes Markdown by category and date. | Does not collect browser data. Review redaction leftovers before proceeding. |
+| `make_workbook.py` | [scripts/make_workbook.py](scripts/make_workbook.py) | Python 3.12 and `openpyxl`; config plus generated tree and optional linked meeting/task JSON files. | Formulas need Excel or LibreOffice recalculation before cached totals are available. |
+| `recalc_excel.ps1` | [scripts/recalc_excel.ps1](scripts/recalc_excel.ps1) | Windows PowerShell and desktop Excel; use `-Path` and optional `-Cells`; writes cached formula values unless `-NoSave` is supplied. | Do not recalculate a workbook open with unsaved edits. On other platforms use LibreOffice or report that cached values are unverified. |
+| `build_report.py` | [scripts/build_report.py](scripts/build_report.py) | Python 3.12 and `openpyxl`; config and a recalculated workbook. | Reads cached workbook values; it does not recalculate formulas. |
+| Outlook, Teams, calendar collectors | [scripts/outlook_collect.js](scripts/outlook_collect.js), [scripts/teams_collect.js](scripts/teams_collect.js), [scripts/teams_meetings.js](scripts/teams_meetings.js), [scripts/calendar_collect.js](scripts/calendar_collect.js) | Operator's own signed-in browser session and explicit consent; set each snippet's `PARAMS` before use. | Page layout, search coverage and visible data limit results; these are browser snippets and require manual review. |
+
+Example commands below use synthetic paths and values. Redact before writing the evidence tree, then recalculate and inspect both tie checks. These commands do not collect live data.
+
+```bash
+python scripts/build_tree.py --in synthetic-lines.txt --out ./synthetic-output/example-org \
+  --start 2026-01-01 --tz "Etc/UTC"
+python scripts/make_workbook.py --config ./synthetic-run/config.json
+```
+
+```powershell
+# Synthetic workbook; create a new copy if the source might have unsaved edits.
+scripts/recalc_excel.ps1 -Path .\synthetic-output\example.xlsx
+```
+
+The tie checks are the `Daily Time` cell in column I and the `Day Detail` cell in column K on each sheet's `Check vs ...` row, immediately after its Total row. Their row numbers depend on the date range and evidence count. Read those two cells after recalculation; each must say `ties`. A mismatch means stop and inspect inputs, formulas, and any excluded or unconfirmed items; do not present the totals as verified.
+
+```python
+# Synthetic example: inspect cached tie checks after Excel or LibreOffice saved the workbook.
+from openpyxl import load_workbook
+
+book = load_workbook("./synthetic-output/example.xlsx", data_only=True, read_only=True)
+for sheet_name, label, column in (
+    ("Daily Time", "Check vs Time Spent", 9),
+    ("Day Detail", "Check vs Daily Time", 11),
+):
+    sheet = book[sheet_name]
+    row = next(r for r in range(1, sheet.max_row + 1) if sheet.cell(r, 1).value == label)
+    result = sheet.cell(row, column).value
+    print(f"{sheet_name}: {result}")
+    assert result == "ties"
+book.close()
+```
+
+## Troubleshooting
+
+| Symptom | Likely cause | Action |
+|---|---|---|
+| No evidence appears for a period | Search results or browser page did not expose older items; list views may omit times. | Check the requested range and collector settings, then record any remaining coverage gap in the final report. |
+| Workbook total or ties cell is blank | Formulas have not been recalculated or the workbook was not saved after recalculation. | Recalculate with Excel or LibreOffice, save a new output, then inspect both ties cells. |
+| Report has empty totals | The workbook contains no cached formula values. | Recalculate and save the workbook, then rerun `build_report.py`. |
+| A browser collector no longer finds the expected controls | Microsoft 365 page layout changed or the session lacks access. | Stop, inspect the visible page, adjust only the collector parameters or selectors, and report unavailable evidence. Do not bypass page restrictions. |
+
+When reviewing or extending this skill, inspect scripts for literals (names, dates, minute counts, colors) and move any you find into the config.
 
 ## Branding and theme
 
@@ -85,7 +149,7 @@ Resolve identity before rendering. An approved engagement brand takes precedence
 ## Workflow
 
 1. **Set the rules.** Confirm the parameters above and relay Before You Start. Ask for the period, time zone, the billing rules (minimum per lapse, increment, meeting-day minimum, held-meeting rule), whether recurring unrelated items are personal, and which identity (brand) the output carries.
-2. **Gather the evidence.** Collect Outlook mail, Teams chats and (optionally) calendar and meeting cards with the `scripts/*.js` collectors; mechanics in [references/browser-collection.md](references/browser-collection.md). Redact, write lines, run `python scripts/build_tree.py --in lines.txt --out <out>/<org> --start <start> --tz "<tz>"`. Line format: `YYYY-MM-DD|HH:MM|category|source|who|text`, where category is staff, related, alerts or teams, and `source` is the chat, the alert type, or "mail".
+2. **Gather the evidence.** Collect Outlook mail, Teams chats and (optionally) calendar and meeting cards with the four browser collector snippets listed above; mechanics in [references/browser-collection.md](references/browser-collection.md). Redact, write lines, run `python scripts/build_tree.py --in lines.txt --out <out>/<org> --start <start> --tz "<tz>"`. Line format: `YYYY-MM-DD|HH:MM|category|source|who|text`, where category is staff, related, alerts or teams, and `source` is the chat, the alert type, or "mail".
 3. **Decide what counts.** Write `meetings.json` (series and dates; explicit status only where chat or mail proves a cancellation or postponement), `tasks.json` (effort estimates) and `config.json`; rules in [references/meetings-and-billing.md](references/meetings-and-billing.md).
 4. **Compute the time.** `python scripts/make_workbook.py --config config.json`; recalculate (`scripts/recalc_excel.ps1` or LibreOffice) and check the Daily Time and Day Detail "ties" cells. Tabs in [references/workbook.md](references/workbook.md): Time Spent, Calendar View, Daily Time and Day Detail come first; the evidence tabs follow.
 5. **Present it.** Open the workbook for the operator; `python scripts/build_report.py --config config.json` renders the branded HTML report with From / To date dropdowns (needs the recalculated workbook).

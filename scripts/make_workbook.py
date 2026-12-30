@@ -119,6 +119,27 @@ def link(cell, sheet, ref):
     cell.hyperlink = Hyperlink(ref=cell.coordinate, location=f"'{sheet}'!{ref}", display=str(cell.value))
 
 
+# ---------------- formula builders ----------------
+# Cross-sheet billing input references on the Time Spent tab.
+UNCONF_TOGGLE_REF = "'Time Spent'!$I$1"
+MEETING_BASIS_REF = "'Time Spent'!$I$2"
+MINB = "'Time Spent'!$I$3"
+INCB = "'Time Spent'!$I$4"
+EMAIL_BILLED_REF = "'Time Spent'!$I$5"
+DAY_MIN_REF = "'Time Spent'!$I$7"
+
+
+def elapsed_minutes_expr(start_ref, end_ref, padding_ref=None):
+    """Build an Excel expression for whole elapsed minutes between two time cells."""
+    expr = f"ROUND(({end_ref}-{start_ref})*1440,0)"
+    return f"{expr}+{padding_ref}" if padding_ref is not None else expr
+
+
+def billed_lapse_expr(minutes_ref, min_lapse_ref, increment_ref):
+    """Build an Excel expression raising a lapse to the minimum and rounding up to the increment."""
+    return f"CEILING(MAX({minutes_ref},{min_lapse_ref}),{increment_ref})"
+
+
 # ---------------- parse the tree ----------------
 comms, teams_msgs = [], []
 LINE = re.compile(r"^- (?:(\d\d:\d\d) )?\*\*(.*?)\*\*: (.*)$")
@@ -266,8 +287,8 @@ for r, s in enumerate(sessions, 2):
     wt.cell(row=r, column=1).number_format = "yyyy-mm-dd"
     wt.cell(row=r, column=3).number_format = "hh:mm"
     wt.cell(row=r, column=4).number_format = "hh:mm"
-    wt.cell(row=r, column=7, value=f"=ROUND((D{r}-C{r})*1440,0)+$K$2").font = base
-    wt.cell(row=r, column=8, value=f"=CEILING(MAX(G{r},'Time Spent'!$I$3),'Time Spent'!$I$4)").font = base
+    wt.cell(row=r, column=7, value=f"={elapsed_minutes_expr(f'C{r}', f'D{r}', padding_ref='$K$2')}").font = base
+    wt.cell(row=r, column=8, value=f"={billed_lapse_expr(f'G{r}', MINB, INCB)}").font = base
     wt.cell(row=r, column=7).number_format = "0"
     wt.cell(row=r, column=8).number_format = "0"
 NS = len(sessions) + 1
@@ -373,8 +394,6 @@ wk.auto_filter.ref = f"A1:K{max(NT, 2)}"
 wk.freeze_panes = "C2"
 
 # Meetings
-MINB = "'Time Spent'!$I$3"
-INCB = "'Time Spent'!$I$4"
 header(
     wmt,
     [
@@ -404,12 +423,12 @@ for r, (md, title, grp, s_, e_, status, actual, ev) in enumerate(meet, 2):
         grp,
         s_,
         e_,
-        f"=ROUND((F{r}-E{r})*1440,0)",
+        f"={elapsed_minutes_expr(f'E{r}', f'F{r}')}",
         status,
         actual,
         ev,
-        f'=IF(AND(D{r}="{G_WORK}",LEFT(H{r},4)="Held",I{r}<>""),CEILING(MAX(I{r},{MINB}),{INCB}),0)',
-        f'=IF(D{r}<>"{G_WORK}",0,IF(OR(H{r}="{S_CANCEL}",H{r}="{S_LIKELY}"),0,IF(I{r}<>"",CEILING(MAX(I{r},{MINB}),{INCB}),CEILING(MAX(G{r},{MINB}),{INCB}))))',
+        f'=IF(AND(D{r}="{G_WORK}",LEFT(H{r},4)="Held",I{r}<>""),{billed_lapse_expr(f"I{r}", MINB, INCB)},0)',
+        f'=IF(D{r}<>"{G_WORK}",0,IF(OR(H{r}="{S_CANCEL}",H{r}="{S_LIKELY}"),0,IF(I{r}<>"",{billed_lapse_expr(f"I{r}", MINB, INCB)},{billed_lapse_expr(f"G{r}", MINB, INCB)})))',
         f'=IF(AND(D{r}="{G_WORK}",LEFT(H{r},4)="Held"),1,0)',
         f"=IF(L{r}>0,1,0)",
         f"=COUNTIFS('Teams Messages'!$A$2:$A${NTM},A{r})",
@@ -459,7 +478,7 @@ for hl, label, il, val in inputs:
     wm[il].fill = INP
 wm["H5"] = "Billed minutes per email written"
 wm["H5"].font = base
-wm["I5"] = "=CEILING(MAX(C3,I3),I4)"
+wm["I5"] = f"={billed_lapse_expr('C3', 'I3', 'I4')}"
 wm["I5"].font = base
 wm["H6"] = (
     "A lapse = one Teams session, one email written, or one meeting. Each lapse is raised to the minimum (I3), then rounded up to the increment (I4). Set I3 to 0 and I4 to 1 to see actual minutes."
@@ -571,23 +590,23 @@ for r, day in enumerate(days, 2):
     wdt.cell(
         row=r,
         column=4,
-        value=f'=COUNTIFS(Communications!$A$2:$A${NC},A{r},Communications!$C$2:$C${NC},"Email",Communications!$H$2:$H${NC},"Author*")*\'Time Spent\'!$I$5',
+        value=f'=COUNTIFS(Communications!$A$2:$A${NC},A{r},Communications!$C$2:$C${NC},"Email",Communications!$H$2:$H${NC},"Author*")*{EMAIL_BILLED_REF}',
     )
-    wdt.cell(row=r, column=5, value=f"=IF('Time Spent'!$I$2=\"Best case\",N{r},K{r})")
-    wdt.cell(row=r, column=6, value=f"=IF('Time Spent'!$I$2=\"Best case\",P{r},M{r})")
+    wdt.cell(row=r, column=5, value=f'=IF({MEETING_BASIS_REF}="Best case",N{r},K{r})')
+    wdt.cell(row=r, column=6, value=f'=IF({MEETING_BASIS_REF}="Best case",P{r},M{r})')
     wdt.cell(
         row=r,
         column=7,
-        value=f'=IF(\'Time Spent\'!$I$1="Yes",SUMIFS(Meetings!$G$2:$G${NM},Meetings!$D$2:$D${NM},"Unconfirmed*",{MA},A{r}),0)',
+        value=f'=IF({UNCONF_TOGGLE_REF}="Yes",SUMIFS(Meetings!$G$2:$G${NM},Meetings!$D$2:$D${NM},"Unconfirmed*",{MA},A{r}),0)',
     )
     wdt.cell(row=r, column=8, value=f"=SUM(C{r}:G{r})")
     wdt.cell(row=r, column=9, value=f"=H{r}/60")
     wdt.cell(row=r, column=11, value=f"=SUMIFS(Meetings!$K$2:$K${NM},{MA},A{r})")
     wdt.cell(row=r, column=12, value=f"=SUMIFS(Meetings!$M$2:$M${NM},{MA},A{r})")
-    wdt.cell(row=r, column=13, value=f"=IF(L{r}>0,MAX(0,'Time Spent'!$I$7-K{r}),0)")
+    wdt.cell(row=r, column=13, value=f"=IF(L{r}>0,MAX(0,{DAY_MIN_REF}-K{r}),0)")
     wdt.cell(row=r, column=14, value=f"=SUMIFS(Meetings!$L$2:$L${NM},{MA},A{r})")
     wdt.cell(row=r, column=15, value=f"=SUMIFS(Meetings!$N$2:$N${NM},{MA},A{r})")
-    wdt.cell(row=r, column=16, value=f"=IF(O{r}>0,MAX(0,'Time Spent'!$I$7-N{r}),0)")
+    wdt.cell(row=r, column=16, value=f"=IF(O{r}>0,MAX(0,{DAY_MIN_REF}-N{r}),0)")
     for c in range(1, 17):
         if c != 10:
             wdt.cell(row=r, column=c).font = base
@@ -601,7 +620,7 @@ for c in range(3, 10):
     x.font = bold
     x.number_format = "0.0" if c == 9 else "0"
 wdt.cell(row=ND + 2, column=1, value="Check vs Time Spent").font = bold
-wdt.cell(row=ND + 2, column=8, value="=IF('Time Spent'!$I$2=\"Best case\",'Time Spent'!D9,'Time Spent'!D7)").font = bold
+wdt.cell(row=ND + 2, column=8, value=f'=IF({MEETING_BASIS_REF}="Best case",\'Time Spent\'!D9,\'Time Spent\'!D7)').font = bold
 wdt.cell(row=ND + 2, column=9, value=f'=IF(ROUND(H{ND + 1}-H{ND + 2},0)=0,"ties","MISMATCH")').font = bold
 wdt.cell(
     row=ND + 4,
@@ -627,7 +646,7 @@ for i, sx in enumerate(sessions):
     )
 for i, row_ in enumerate(comms):
     if row_[2] == "Email" and str(row_[7]).startswith("Author"):
-        detail.append((row_[0], "Email written", f"{row_[4]}: {row_[5]}", None, None, "='Time Spent'!$I$5", "Communications", f"A{i + 2}"))
+        detail.append((row_[0], "Email written", f"{row_[4]}: {row_[5]}", None, None, f"={EMAIL_BILLED_REF}", "Communications", f"A{i + 2}"))
 for i, (md, title, grp, s_, e_, status, actual, ev) in enumerate(meet):
     r = i + 2
     if grp == G_WORK:
@@ -638,14 +657,14 @@ for i, (md, title, grp, s_, e_, status, actual, ev) in enumerate(meet):
                 f"{title} [{status}]",
                 s_,
                 e_,
-                f"=IF('Time Spent'!$I$2=\"Best case\",Meetings!L{r},Meetings!K{r})",
+                f'=IF({MEETING_BASIS_REF}="Best case",Meetings!L{r},Meetings!K{r})',
                 "Meetings",
                 f"A{r}",
             )
         )
     elif md <= END:
         detail.append(
-            (md, "Unconfirmed item", f"{title} [{status}]", s_, e_, f"=IF('Time Spent'!$I$1=\"Yes\",Meetings!G{r},0)", "Meetings", f"A{r}")
+            (md, "Unconfirmed item", f"{title} [{status}]", s_, e_, f'=IF({UNCONF_TOGGLE_REF}="Yes",Meetings!G{r},0)', "Meetings", f"A{r}")
         )
 cand = sorted({m_[0] for m_ in meet if m_[2] == G_WORK and m_[5] not in (S_CANCEL, S_LIKELY)})
 for md_ in cand:
