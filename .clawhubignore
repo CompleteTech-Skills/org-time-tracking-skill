@@ -28,12 +28,15 @@ venv/
 env/
 ENV/
 
+# Protective exclusions only: keep local environment, secret, and companion files out of bundles.
+# Listing these filenames here never reads or accesses them.
 .env
 .env.*
 secrets.json
 *_secret.ini
 *_local.ini
 *.tmp
+# Checkout-only quality validator script (excluded from the neutral published skill bundle)
 scripts/validate_quality.py
 .DS_Store
 Thumbs.db
