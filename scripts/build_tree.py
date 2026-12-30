@@ -57,33 +57,40 @@ def main():
 
     by = collections.defaultdict(lambda: collections.defaultdict(list))
     total = redacted = dropped = 0
-    for raw in open(a.inp, encoding="utf-8").read().splitlines():
+    for line_number, raw in enumerate(open(a.inp, encoding="utf-8").read().splitlines(), 1):
         if not raw.strip() or raw.startswith("#"):
             continue
         parts = raw.split("|", 5)
-        if len(parts) < 6 or not re.match(r"\d{4}-\d\d-\d\d$", parts[0]):
-            print("skip malformed:", raw[:80], file=sys.stderr)
+        if len(parts) < 6:
+            print(f"skip line {line_number}: malformed record, expected six fields", file=sys.stderr)
             continue
-        d, tm, cat, src, who, text = [p.strip() for p in parts]
+        d, tm, cat, src, who, text = (part.strip() for part in parts)
+        if not re.fullmatch(r"\d{4}-\d\d-\d\d", d):
+            print(f"skip line {line_number}: invalid date format", file=sys.stderr)
+            continue
         if d < a.start:
             dropped += 1
             continue
         if cat not in allowed:
-            print("skip unknown category:", cat, file=sys.stderr)
+            print(f"skip line {line_number}: unknown category", file=sys.stderr)
             continue
-        text, n = redact(text, patterns, a.placeholder)
-        redacted += bool(n)
+        src, src_hits = redact(src, patterns, a.placeholder)
+        who, who_hits = redact(who, patterns, a.placeholder)
+        text, text_hits = redact(text, patterns, a.placeholder)
+        redacted += bool(src_hits + who_hits + text_hits)
         key = (cat, d)
         by[key][src].append(f"- {tm + ' ' if tm else ''}**{who}**: {text}" if cat == "teams" or who else f"- {text}")
         total += 1
 
     counts = collections.Counter()
     for (cat, d), srcs in sorted(by.items()):
-        p = os.path.join(a.out, cat, d[:7], d[8:] + ".md")
-        os.makedirs(os.path.dirname(p), exist_ok=True)
+        year_month = d[:7]
+        day_file = d[8:] + ".md"
+        output_path = os.path.join(a.out, cat, year_month, day_file)
+        os.makedirs(os.path.dirname(output_path), exist_ok=True)
         tz = f" (times {a.tz})" if a.tz and cat == "teams" else ""
         body = "".join(f"## {s}\n" + "\n".join(lines) + "\n\n" for s, lines in srcs.items())
-        with open(p, "w", encoding="utf-8") as f:
+        with open(output_path, "w", encoding="utf-8") as f:
             f.write(f"# {cat} - {d}{tz}\n\n{body}")
         counts[cat] += 1
 
