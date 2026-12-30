@@ -914,7 +914,7 @@ for _c, _h in enumerate(("Metric", "Value", "Where to look"), 1):
 items = [
     ("My billed time (h), logged basis", "='Time Spent'!E7", "Time Spent tab; Calendar View shows it per day"),
     ("  same, best case (ignores the held rule) (h)", "='Time Spent'!E9", "Upper bound only"),
-    ("Days with an actual meeting (day minimum applies)", "='Time Spent'!B5", "Meetings tab: held meetings only"),
+    ("Days with an actual meeting (day minimum applies)", f'=COUNTIFS(\'Daily Time\'!L2:L{ND},">0")', "Meetings tab: held meetings only"),
     ("Teams sessions I took part in", "='Time Spent'!B2", "Teams Sessions tab; every message on Teams Messages"),
     ("Emails I wrote or drafted", "='Time Spent'!B3", "Communications tab"),
     ("Estimated task effort, likely (h)", f"=Tasks!I{NT + 1}", "Range on Tasks tab; estimates, not tracked time"),

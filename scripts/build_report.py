@@ -30,9 +30,18 @@ from openpyxl import load_workbook
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import branding as brandlib  # noqa: E402
 
-# Daily Time columns this report reads by position (see make_workbook.py): 3 Teams, 4 Email, 7 Unconfirmed,
-# 11 meeting min (logged), 13 top-up (logged), 14 meeting min (best), 16 top-up (best).
-DAILY = {"teams": 2, "email": 3, "unc": 6, "meetL": 10, "topL": 12, "meetB": 13, "topB": 15}
+# Daily Time columns this report reads by position (see make_workbook.py).
+DAILY = {
+    "teams": 2,
+    "email": 3,
+    "unc": 6,
+    "meetL": 10,
+    "daysL": 11,
+    "topL": 12,
+    "meetB": 13,
+    "daysB": 14,
+    "topB": 15,
+}
 
 
 def esc(value) -> str:
@@ -56,7 +65,9 @@ def table(ws) -> list[dict]:
 
 
 def day(value) -> str:
-    return value.date().isoformat() if isinstance(value, (dt.datetime, dt.date)) else str(value)[:10]
+    if isinstance(value, dt.datetime):
+        return value.date().isoformat()
+    return value.isoformat() if isinstance(value, dt.date) else str(value)[:10]
 
 
 def css(brand: dict, accent_on: str) -> str:
@@ -144,12 +155,12 @@ SCRIPT = r"""
     var teams = sum(sel, "teams"), email = sum(sel, "email"), meetL = sum(sel, "meetL"), topL = sum(sel, "topL"), unc = sum(sel, "unc");
     var meetB = sum(sel, "meetB"), topB = sum(sel, "topB");
     var logged = teams + email + meetL + topL + unc, best = teams + email + meetB + topB + unc;
-    var topDays = sel.filter(function (x) { return x.topL > 0; }).length, bestDays = sel.filter(function (x) { return x.topB > 0; }).length;
+    var meetingDays = sel.filter(function (x) { return x.daysL > 0; }).length, topDays = sel.filter(function (x) { return x.topL > 0; }).length, bestDays = sel.filter(function (x) { return x.daysB > 0; }).length;
     var effort = 0; tasks.forEach(function (k) { effort += k.likely || 0; });
     $("range").textContent = f + " to " + t + " · " + sel.length + " days";
     var tiles = [
       [one(logged / 60), "My billed time (h), logged basis"], [one(best / 60), "same, best case (ignores the held rule) (h)"],
-      [topDays, "Days with an actual meeting (day minimum applies)"], [sum(sel, "sessions"), "Teams sessions I took part in"],
+      [meetingDays, "Days with an actual meeting (day minimum applies)"], [sum(sel, "sessions"), "Teams sessions I took part in"],
       [sum(sel, "emails"), "Emails I wrote or drafted"], [one(effort), "Estimated task effort, likely (h)"],
       [tasks.length, "Tasks identified"], [sum(sel, "staff"), "Evidence: email from the organization (staff)"],
       [sum(sel, "related"), "Evidence: related email (not from the domain)"], [sum(sel, "tmsg"), "Evidence: Teams messages"]
@@ -212,33 +223,9 @@ def collect(wb, cfg: dict) -> dict:
     dws = wb["Daily Time"]
     if not str(dws.cell(row=1, column=11).value or "").startswith("helper: meeting min (logged)"):
         raise SystemExit("Daily Time tab layout not recognised: rebuild the workbook with this version of make_workbook.py")
-    daily: dict[str, dict] = {}
-    for r in dws.iter_rows(min_row=2, values_only=True):
-        if not isinstance(r[0], (dt.datetime, dt.date)):
-            continue
-        daily[day(r[0])] = {k: float(r[i] or 0) for k, i in DAILY.items()}
-    for key in ("sessions", "emails", "staff", "related", "alerts", "tmsg", "tmine"):
-        for v in daily.values():
-            v[key] = 0
-    for r in table(wb["Teams Sessions"]):
-        if day(r.get("Date")) in daily:
-            daily[day(r["Date"])]["sessions"] += 1
-    if "Communications" in wb.sheetnames:
-        for r in wb["Communications"].iter_rows(min_row=2, values_only=True):
-            if not isinstance(r[0], (dt.datetime, dt.date)) or day(r[0]) not in daily:
-                continue
-            slot = daily[day(r[0])]
-            if r[2] == "Teams":
-                slot["tmsg"] += 1
-                slot["tmine"] += 1 if r[7] == "Author" else 0
-            elif r[2] == "Email":
-                slot["emails"] += 1 if str(r[7]).startswith("Author") else 0
-                if r[3] == "Staff":
-                    slot["staff"] += 1
-                elif r[3] == "Related":
-                    slot["related"] += 1
-                elif r[3] == "Alert / system":
-                    slot["alerts"] += 1
+    daily = extract_daily_time(dws)
+    aggregate_sessions(daily, wb)
+    aggregate_communications(daily, wb)
     meetings = []
     for r in table(wb["Meetings"]):
         status = str(r.get("Status", ""))
@@ -255,6 +242,60 @@ def collect(wb, cfg: dict) -> dict:
     labels = {"teams": ts["A2"].value, "email": ts["A3"].value, "meet": ts["A4"].value, "topup": ts["A5"].value, "unc": ts["A6"].value}
     scale = (cfg.get("style", {}).get("calendar_color_scale") or {}).get("max_min", 240)
     return {"days": [{"d": k, **v} for k, v in sorted(daily.items())], "meetings": meetings, "tasks": tasks, "labels": labels, "scale": scale}
+
+
+def extract_daily_time(dws) -> dict[str, dict]:
+    """Extract dated values from Daily Time and initialize evidence counts."""
+    daily = {}
+    count_fields = ("sessions", "emails", "staff", "related", "alerts", "tmsg", "tmine")
+    for row in dws.iter_rows(min_row=2, values_only=True):
+        if not isinstance(row[0], (dt.datetime, dt.date)):
+            continue
+        values = {name: float(row[index] or 0) for name, index in DAILY.items()}
+        values.update({name: 0 for name in count_fields})
+        daily[day(row[0])] = values
+    return daily
+
+
+def aggregate_sessions(daily: dict[str, dict], wb) -> None:
+    for row in table(wb["Teams Sessions"]):
+        date = row.get("Date")
+        if not isinstance(date, (dt.datetime, dt.date)):
+            continue
+        key = day(date)
+        if key in daily:
+            daily[key]["sessions"] += 1
+
+
+def classify_communication(row: tuple) -> tuple[str, str, str]:
+    """Return communication type, classification and author status."""
+    _, _, kind, category, _, _, _, author = row[:8]
+    return kind, category, str(author or "")
+
+
+def aggregate_communications(daily: dict[str, dict], wb) -> None:
+    if "Communications" not in wb.sheetnames:
+        return
+    for row in wb["Communications"].iter_rows(min_row=2, values_only=True):
+        if not isinstance(row[0], (dt.datetime, dt.date)):
+            continue
+        slot = daily.get(day(row[0]))
+        if slot is None:
+            continue
+        kind, category, author = classify_communication(row)
+        if kind == "Teams":
+            slot["tmsg"] += 1
+            slot["tmine"] += author == "Author"
+            continue
+        if kind != "Email":
+            continue
+        slot["emails"] += author.startswith("Author")
+        if category == "Staff":
+            slot["staff"] += 1
+        elif category == "Related":
+            slot["related"] += 1
+        elif category == "Alert / system":
+            slot["alerts"] += 1
 
 
 def build(cfg: dict, workbook: str, theme: str, config_dir: str) -> str:
