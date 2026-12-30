@@ -381,6 +381,8 @@ for r, tk in enumerate(TASK_ROWS, 2):
 NT = len(TASK_ROWS) + 1
 wk.cell(row=NT + 1, column=2, value="Total estimated effort (hours)").font = bold
 for c, col in ((7, "G"), (8, "H"), (9, "I")):
+    # NT is the last task data row (or the header row when the list is empty).
+    # Keep the empty case explicit so the total never includes its own cell.
     total = f"=SUM({col}2:{col}{NT})" if TASK_ROWS else "=0"
     x = wk.cell(row=NT + 1, column=c, value=total)
     x.font = bold
@@ -726,7 +728,7 @@ for r, (dd_, kind, ev_, s_, e_, f, ssheet, sref) in enumerate(detail, 2):
     link(lc, ssheet, sref)
     first_row.setdefault(dd_, r)
 wdd.cell(row=NDD + 1, column=1, value="Total").font = bold
-x = wdd.cell(row=NDD + 1, column=7, value=f"=SUM(G2:G{NDD})")
+x = wdd.cell(row=NDD + 1, column=7, value=f"=SUM(G2:G{NDD})" if detail else "=0")
 x.font = bold
 x.number_format = "0"
 x = wdd.cell(row=NDD + 1, column=8, value=f"=G{NDD + 1}/60")
@@ -876,7 +878,9 @@ NA = len(kinds) + 1
 wa.cell(row=NA + 1, column=1, value="Total").font = bold
 for c in range(2, len(mcols) + 3):
     L = get_column_letter(c)
-    wa.cell(row=NA + 1, column=c, value=f"=SUM({L}2:{L}{max(NA, 2)})").font = bold
+    # NA is the last alert type row (or the header row if there are no alert types).
+    # Avoid a self-referencing total in the empty case.
+    wa.cell(row=NA + 1, column=c, value=f"=SUM({L}2:{L}{NA})" if kinds else "=0").font = bold
 
 # Summary
 ws0.column_dimensions["A"].width = 52
