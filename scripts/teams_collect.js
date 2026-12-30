@@ -1,10 +1,11 @@
-// Paste into the page's JS tool on teams.cloud.microsoft after the app has finished loading (~20 s).
-// Click "See more" in the chat list first. Edit TEAMS_P (or set window.__PARAMS first). Then run, poll window.__chdone,
-// inspect window.__CH. Nothing here is org- or date-specific.
+// After the app has finished loading (~20 s), click "See more" if needed, set TEAMS_P (or window.__PARAMS), and paste this script.
+// Review window.__CH_CANDIDATES, set window.__TEAMS_SELECTED to the chosen IDs, then start collection in the background:
+//   window.collectSelectedTeamsChats().then(result => { window.__CH = result; }, error => { window.__cherror = String(error); });
+// Poll window.__chdone until true, then inspect window.__CH or window.__cherror. Nothing here is org- or date-specific.
 var TEAMS_P = Object.assign({
   START: '',              // REQUIRED: inclusive start date, YYYY-MM-DD, interpreted as local midnight in the browser's zone
   SCROLL_PAUSE_MS: 900, MAX_SCROLL_STEPS: 300, STABLE_STEPS: 3,
-  CLICK_WAIT_MS: 3500,              // wait after clicking a chat row before reading it
+  CLICK_WAIT_MS: 3500,              // wait after an explicitly selected chat row is opened
   MAX_TEXT: 700,                    // chars kept per message
   ME_MARK: 'ChatMyMessage',         // class marker on my own messages
   ME_LABEL: 'ME',                   // author label written for my messages (map to your name in the config)
@@ -35,22 +36,65 @@ window.__grab = async function () {
 };
 
 window.__CH = []; window.__chdone = false; window.__chstatus = '';
-(async () => {
-  const skip = new RegExp(TEAMS_P.SKIP_ROWS);
-  const leaves = () => [...document.querySelectorAll('[role="treeitem"]')].filter(e => !e.querySelector('[role="treeitem"]') && !skip.test(e.innerText.trim()));
-  const n = leaves().length;
-  for (let i = 0; i < n; i++) {
-    const el = leaves()[i]; if (!el) break;
-    const label = el.innerText.replace(/\s+/g, ' ').trim().slice(0, 80);
-    window.__chstatus = i + '/' + n + ' ' + label;
-    el.click(); await new Promise(r => setTimeout(r, TEAMS_P.CLICK_WAIT_MS));
-    const msgs = (await window.__grab()) || [];
-    window.__CH.push({ i, label, title: document.title, msgs: msgs.filter(m => m.mid >= window.__STARTMS) });
-  }
-  window.__chdone = true;
-})();
+const __skipTeamsRows = new RegExp(TEAMS_P.SKIP_ROWS);
+const __teamsLeaves = () => [...document.querySelectorAll('[role="treeitem"]')]
+  .filter(e => !e.querySelector('[role="treeitem"]') && !__skipTeamsRows.test(e.innerText.trim()));
 
-// Afterwards: summarize to choose the org's chats (authors + counts), then dump the chosen chats as lines
+// This first pass reads row labels only. It never opens a chat or inspects the message pane.
+const __teamsCandidateNodes = __teamsLeaves();
+window.__CH_CANDIDATES = __teamsCandidateNodes.map((el, i) => ({
+  id: 'chat-' + i,
+  label: el.innerText.replace(/\s+/g, ' ').trim().slice(0, 80),
+}));
+window.__TEAMS_SELECTED = window.__TEAMS_SELECTED || [];
+
+// Explicitly select IDs from __CH_CANDIDATES, then call this function. Retaining the row
+// element itself means a list reorder cannot redirect consent to a different conversation.
+window.collectSelectedTeamsChats = async function () {
+  window.__CH = []; window.__chdone = false; window.__cherror = ''; window.__chstatus = '';
+  try {
+    const selected = window.__TEAMS_SELECTED;
+    if (!Array.isArray(selected) || !selected.length) throw new Error('Select one or more candidate IDs in __TEAMS_SELECTED before collecting');
+    if (new Set(selected).size !== selected.length) throw new Error('Duplicate chat selection; no chats were opened');
+    const rows = selected.map(id => {
+      const i = Number(String(id).replace(/^chat-/, ''));
+      if (!Number.isInteger(i) || id !== 'chat-' + i || !window.__CH_CANDIDATES[i]) throw new Error('Missing or ambiguous chat selection; no chats were opened');
+      const el = __teamsCandidateNodes[i];
+      const label = window.__CH_CANDIDATES[i].label;
+      if (!el || !el.isConnected || !__teamsLeaves().includes(el) || el.innerText.replace(/\s+/g, ' ').trim().slice(0, 80) !== label) {
+        throw new Error('Selected chat changed or disappeared; no chats were opened');
+      }
+      return { i, el, label };
+    });
+    for (const row of rows) {
+      // Revalidate immediately before opening; do not fall back to a row at the old index.
+      if (!row.el.isConnected || !__teamsLeaves().includes(row.el) ||
+          row.el.innerText.replace(/\s+/g, ' ').trim().slice(0, 80) !== row.label) {
+        throw new Error('Selected chat changed or disappeared; collection stopped');
+      }
+      window.__chstatus = row.i + '/' + window.__CH_CANDIDATES.length + ' ' + row.label;
+      row.el.click(); await new Promise(r => setTimeout(r, TEAMS_P.CLICK_WAIT_MS));
+      const activeRows = __teamsLeaves();
+      if (!row.el.isConnected || activeRows.filter(el => el === row.el).length !== 1 ||
+          activeRows.filter(el => el.getAttribute('aria-selected') === 'true').length !== 1 ||
+          row.el.getAttribute('aria-selected') !== 'true' ||
+          row.el.innerText.replace(/\s+/g, ' ').trim().slice(0, 80) !== row.label) {
+        throw new Error('Selected chat did not become the unique active row; collection stopped before reading');
+      }
+      const msgs = await window.__grab();
+      if (msgs === null) throw new Error('Message pane not found for the selected chat; nothing was read');
+      window.__CH.push({ i: row.i, label: row.label, title: document.title, msgs: msgs.filter(m => m.mid >= window.__STARTMS) });
+    }
+    return window.__CH;
+  } catch (error) {
+    window.__cherror = String(error);
+    throw error;
+  } finally {
+    window.__chdone = true;
+  }
+};
+
+// After explicit selection and collection, dump the chosen chats as lines
 //   "YYYY-MM-DD|HH:MM|teams|<chat>|<author>|<text>"  (local time via new Date(mid)), redacting secrets first,
 // into an <article> (see outlook_collect.js dumpOutlook for the pattern) and read it in <=8500-char chunks.
 window.summarizeChats = () => JSON.stringify(window.__CH.map(c => c.i + '|' + c.label.slice(0, 24) + '|' + [...new Set(c.msgs.map(m => m.author))].join(',').slice(0, 50) + '|' + c.msgs.length));
