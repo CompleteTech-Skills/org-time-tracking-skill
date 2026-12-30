@@ -38,7 +38,8 @@ function _confirmedMeetRow() {
 
 window.__scanMeet = async function () {
   _confirmedMeetRow(); // Validate selection before accessing the message pane or its cards.
-  const vp = document.querySelector('[data-tid="message-pane-list-viewport"]'); if (!vp) return [];
+  const vp = document.querySelector('[data-tid="message-pane-list-viewport"]');
+  if (!vp) throw new Error('Message pane not found for the confirmed chat; no meeting cards were read');
   let stable = 0, last = -1;
   for (let i = 0; i < MEET_P.MAX_SCROLL_STEPS; i++) {
     _confirmedMeetRow(); // The list may reorder while lazy-loading; stop if confirmation no longer resolves.

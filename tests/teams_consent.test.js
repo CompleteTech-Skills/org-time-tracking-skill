@@ -147,6 +147,21 @@ test('failed collection clears stale results and always exposes a completed erro
   assert.equal(reads.messageReads, 0);
 });
 
+test('a missing message pane fails the selected chat and exposes the gap', async () => {
+  const reads = { clicks: [], paneQueries: 0, cardReads: 0, messageReads: 0 };
+  const row = fakeRow('Approved synthetic chat', reads);
+  const h = harness(collectSource, { rows: [row], params: { START: '2026-01-01', CLICK_WAIT_MS: 0 } });
+  h.window.__TEAMS_SELECTED = [h.window.__CH_CANDIDATES[0].id];
+
+  await assert.rejects(h.window.collectSelectedTeamsChats(), /Message pane not found.*nothing was read/);
+
+  assert.equal(h.window.__chdone, true);
+  assert.match(h.window.__cherror, /Message pane not found/);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.window.__CH)), []);
+  assert.equal(h.reads.paneQueries, 1);
+  assert.equal(reads.messageReads, 0);
+});
+
 test('collection refuses to read when another leaf row remains selected', async () => {
   const reads = { clicks: [], paneQueries: 0, cardReads: 0, messageReads: 0 };
   const approved = fakeRow('Approved synthetic chat', reads);
@@ -195,4 +210,19 @@ test('meeting candidate listing does not read cards; selected chat yields synthe
   assert.deepEqual(JSON.parse(JSON.stringify(h.window.parseMeetCard(cards[1], new Date('2026-08-10T12:00:00')))), {
     date: '2026-08-05', time: '4:42 PM', kind: 'ended', minutes: 42,
   });
+});
+
+test('a missing meeting message pane rejects instead of reporting an empty scan', async () => {
+  const reads = { clicks: [], paneQueries: 0, cardReads: 0, messageReads: 0 };
+  const row = fakeRow('Approved meeting chat', reads);
+  row.selected = true;
+  const h = harness(meetingsSource, {
+    rows: [row], makeViewport: () => null,
+    params: { START: '2026-01-01', CONFIRMED_CHAT: 'Approved meeting chat' },
+  });
+
+  await assert.rejects(h.window.__scanMeet(), /Message pane not found.*no meeting cards were read/);
+
+  assert.equal(h.reads.paneQueries, 1);
+  assert.equal(reads.cardReads, 0);
 });

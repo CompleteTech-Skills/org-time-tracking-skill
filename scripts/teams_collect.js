@@ -80,7 +80,8 @@ window.collectSelectedTeamsChats = async function () {
           row.el.innerText.replace(/\s+/g, ' ').trim().slice(0, 80) !== row.label) {
         throw new Error('Selected chat did not become the unique active row; collection stopped before reading');
       }
-      const msgs = (await window.__grab()) || [];
+      const msgs = await window.__grab();
+      if (msgs === null) throw new Error('Message pane not found for the selected chat; nothing was read');
       window.__CH.push({ i: row.i, label: row.label, title: document.title, msgs: msgs.filter(m => m.mid >= window.__STARTMS) });
     }
     return window.__CH;
