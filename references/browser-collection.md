@@ -27,7 +27,16 @@ Collecting the list (`scripts/outlook_collect.js`):
 ## Teams web (https://teams.microsoft.com/v2/, redirects to teams.cloud.microsoft)
 Wait for the "setting things up" screen to finish (about 20 s). Click "See more" to expose the chat list if needed. The scripts may identify candidate chats from leaf `[role="treeitem"]` rows and their visible labels, but this is list metadata only: do not open a candidate or inspect the message pane to decide whether it should be read.
 
-Before collecting either messages or meeting cards, the operator must explicitly choose and confirm the chat or chats to read. In `scripts/teams_collect.js`, the first run makes `window.__CH_CANDIDATES` from candidate row identities and labels without clicking rows or reading messages. The operator sets `window.__TEAMS_SELECTED` to the chosen candidate ID or IDs, then starts collection with `window.collectSelectedTeamsChats()` **without `await`**. Poll `window.__chdone` until it is `true`, then inspect `window.__CH`; `window.__chstatus` shows the current chat. The collector revalidates each retained row element before clicking it and checks that the same row became the unique selected row before reading, so a reordered list cannot redirect a selection. In `scripts/teams_meetings.js`, `window.__meetCandidates()` identifies candidates using labels only. The operator opens the chosen chat and sets `MEET_P.CONFIRMED_CHAT` to its exact normalized label. Start the scan in the background and poll its result:
+Before collecting either messages or meeting cards, the operator must explicitly choose and confirm the chat or chats to read. In `scripts/teams_collect.js`, the first run makes `window.__CH_CANDIDATES` from candidate row identities and labels without clicking rows or reading messages. The operator sets `window.__TEAMS_SELECTED` to the chosen candidate ID or IDs, then starts collection in the background:
+
+```js
+window.collectSelectedTeamsChats().then(
+  result => { window.__CH = result; },
+  error => { window.__cherror = String(error); }
+);
+```
+
+Poll `window.__chdone` until it is `true`, then inspect `window.__CH` or `window.__cherror`; `window.__chstatus` shows the current chat. Each run clears the previous result and error state. The collector revalidates each retained row element before clicking it and checks that exactly one leaf row is selected after the click, so a reordered list cannot redirect a selection. In `scripts/teams_meetings.js`, `window.__meetCandidates()` identifies candidates using labels only. The operator opens the chosen chat and sets `MEET_P.CONFIRMED_CHAT` to its exact normalized label. Start the scan in the background and poll its result:
 
 ```js
 window.__meetDone = false;

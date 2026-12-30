@@ -50,39 +50,46 @@ window.__TEAMS_SELECTED = window.__TEAMS_SELECTED || [];
 // Explicitly select IDs from __CH_CANDIDATES, then call this function. Retaining the row
 // element itself means a list reorder cannot redirect consent to a different conversation.
 window.collectSelectedTeamsChats = async function () {
-  const selected = window.__TEAMS_SELECTED;
-  if (!Array.isArray(selected) || !selected.length) throw new Error('Select one or more candidate IDs in __TEAMS_SELECTED before collecting');
-  if (new Set(selected).size !== selected.length) throw new Error('Duplicate chat selection; no chats were opened');
-  const rows = selected.map(id => {
-    const i = Number(String(id).replace(/^chat-/, ''));
-    if (!Number.isInteger(i) || id !== 'chat-' + i || !window.__CH_CANDIDATES[i]) throw new Error('Missing or ambiguous chat selection; no chats were opened');
-    const el = __teamsCandidateNodes[i];
-    const label = window.__CH_CANDIDATES[i].label;
-    if (!el || !el.isConnected || !__teamsLeaves().includes(el) || el.innerText.replace(/\s+/g, ' ').trim().slice(0, 80) !== label) {
-      throw new Error('Selected chat changed or disappeared; no chats were opened');
+  window.__CH = []; window.__chdone = false; window.__cherror = ''; window.__chstatus = '';
+  try {
+    const selected = window.__TEAMS_SELECTED;
+    if (!Array.isArray(selected) || !selected.length) throw new Error('Select one or more candidate IDs in __TEAMS_SELECTED before collecting');
+    if (new Set(selected).size !== selected.length) throw new Error('Duplicate chat selection; no chats were opened');
+    const rows = selected.map(id => {
+      const i = Number(String(id).replace(/^chat-/, ''));
+      if (!Number.isInteger(i) || id !== 'chat-' + i || !window.__CH_CANDIDATES[i]) throw new Error('Missing or ambiguous chat selection; no chats were opened');
+      const el = __teamsCandidateNodes[i];
+      const label = window.__CH_CANDIDATES[i].label;
+      if (!el || !el.isConnected || !__teamsLeaves().includes(el) || el.innerText.replace(/\s+/g, ' ').trim().slice(0, 80) !== label) {
+        throw new Error('Selected chat changed or disappeared; no chats were opened');
+      }
+      return { i, el, label };
+    });
+    for (const row of rows) {
+      // Revalidate immediately before opening; do not fall back to a row at the old index.
+      if (!row.el.isConnected || !__teamsLeaves().includes(row.el) ||
+          row.el.innerText.replace(/\s+/g, ' ').trim().slice(0, 80) !== row.label) {
+        throw new Error('Selected chat changed or disappeared; collection stopped');
+      }
+      window.__chstatus = row.i + '/' + window.__CH_CANDIDATES.length + ' ' + row.label;
+      row.el.click(); await new Promise(r => setTimeout(r, TEAMS_P.CLICK_WAIT_MS));
+      const activeRows = __teamsLeaves();
+      if (!row.el.isConnected || activeRows.filter(el => el === row.el).length !== 1 ||
+          activeRows.filter(el => el.getAttribute('aria-selected') === 'true').length !== 1 ||
+          row.el.getAttribute('aria-selected') !== 'true' ||
+          row.el.innerText.replace(/\s+/g, ' ').trim().slice(0, 80) !== row.label) {
+        throw new Error('Selected chat did not become the unique active row; collection stopped before reading');
+      }
+      const msgs = (await window.__grab()) || [];
+      window.__CH.push({ i: row.i, label: row.label, title: document.title, msgs: msgs.filter(m => m.mid >= window.__STARTMS) });
     }
-    return { i, el, label };
-  });
-  window.__chdone = false;
-  for (const row of rows) {
-    // Revalidate immediately before opening; do not fall back to a row at the old index.
-    if (!row.el.isConnected || !__teamsLeaves().includes(row.el) ||
-        row.el.innerText.replace(/\s+/g, ' ').trim().slice(0, 80) !== row.label) {
-      throw new Error('Selected chat changed or disappeared; collection stopped');
-    }
-    window.__chstatus = row.i + '/' + window.__CH_CANDIDATES.length + ' ' + row.label;
-    row.el.click(); await new Promise(r => setTimeout(r, TEAMS_P.CLICK_WAIT_MS));
-    const activeRows = __teamsLeaves();
-    if (!row.el.isConnected || activeRows.filter(el => el === row.el).length !== 1 ||
-        row.el.getAttribute('aria-selected') !== 'true' ||
-        row.el.innerText.replace(/\s+/g, ' ').trim().slice(0, 80) !== row.label) {
-      throw new Error('Selected chat did not become the unique active row; collection stopped before reading');
-    }
-    const msgs = (await window.__grab()) || [];
-    window.__CH.push({ i: row.i, label: row.label, title: document.title, msgs: msgs.filter(m => m.mid >= window.__STARTMS) });
+    return window.__CH;
+  } catch (error) {
+    window.__cherror = String(error);
+    throw error;
+  } finally {
+    window.__chdone = true;
   }
-  window.__chdone = true;
-  return window.__CH;
 };
 
 // After explicit selection and collection, dump the chosen chats as lines

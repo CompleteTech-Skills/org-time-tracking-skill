@@ -12,7 +12,8 @@ const meetingsSource = fs.readFileSync(path.join(root, 'scripts/teams_meetings.j
 const browserReference = fs.readFileSync(path.join(root, 'references/browser-collection.md'), 'utf8');
 
 test('operator instructions keep long Teams scans in the background and expose completion', () => {
-  assert.match(browserReference, /window\.collectSelectedTeamsChats\(\)` \*\*without `await`\*\*/);
+  assert.match(browserReference, /window\.collectSelectedTeamsChats\(\)\.then\(/);
+  assert.match(browserReference, /inspect `window\.__CH` or `window\.__cherror`/);
   assert.match(browserReference, /Poll `window\.__chdone` until it is `true`/);
   assert.match(browserReference, /window\.__scanMeet\(\)\.then\(/);
   assert.match(browserReference, /Poll `window\.__meetDone`/);
@@ -123,6 +124,45 @@ test('a click that does not confirm the selected chat never reads the message pa
   h.window.__TEAMS_SELECTED = [h.window.__CH_CANDIDATES[0].id];
 
   await assert.rejects(h.window.collectSelectedTeamsChats(), /not selected|selection changed|confirmed|unique active/i);
+  assert.deepEqual(reads.clicks, ['Approved synthetic chat']);
+  assert.equal(reads.paneQueries, 0);
+  assert.equal(reads.messageReads, 0);
+});
+
+test('failed collection clears stale results and always exposes a completed error state', async () => {
+  const reads = { clicks: [], paneQueries: 0, cardReads: 0, messageReads: 0 };
+  const row = fakeRow('Approved synthetic chat', reads);
+  row.click = () => reads.clicks.push(row.innerText); // simulate a click that failed to open/select the row
+  const h = harness(collectSource, { rows: [row], params: { START: '2026-01-01', CLICK_WAIT_MS: 0 } });
+  h.window.__CH = [{ label: 'stale prior result' }];
+  h.window.__cherror = 'stale prior error';
+  h.window.__TEAMS_SELECTED = [h.window.__CH_CANDIDATES[0].id];
+
+  await assert.rejects(h.window.collectSelectedTeamsChats(), /unique active row/);
+
+  assert.equal(h.window.__chdone, true);
+  assert.match(h.window.__cherror, /unique active row/);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.window.__CH)), []);
+  assert.equal(reads.paneQueries, 0);
+  assert.equal(reads.messageReads, 0);
+});
+
+test('collection refuses to read when another leaf row remains selected', async () => {
+  const reads = { clicks: [], paneQueries: 0, cardReads: 0, messageReads: 0 };
+  const approved = fakeRow('Approved synthetic chat', reads);
+  const stale = fakeRow('Stale synthetic chat', reads);
+  stale.selected = true;
+  const h = harness(collectSource, {
+    rows: [approved, stale],
+    makeViewport: () => messageViewport(reads, [{ mid: 1900000000000, text: 'must stay unread', author: 'A' }]),
+    params: { START: '2026-01-01', CLICK_WAIT_MS: 0 },
+  });
+  h.window.__TEAMS_SELECTED = [h.window.__CH_CANDIDATES[0].id];
+
+  await assert.rejects(h.window.collectSelectedTeamsChats(), /unique active row/);
+
+  assert.equal(h.window.__chdone, true);
+  assert.match(h.window.__cherror, /unique active row/);
   assert.deepEqual(reads.clicks, ['Approved synthetic chat']);
   assert.equal(reads.paneQueries, 0);
   assert.equal(reads.messageReads, 0);
